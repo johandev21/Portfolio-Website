@@ -39,18 +39,23 @@ function renderIcon(iconNode: typeof Sun) {
 }
 
 export default function ThemeToggle({ locale = "es" }: ThemeToggleProps) {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [theme, setTheme] = useState<Theme>("dark");
   const t = getUI(locale);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    const initial = getInitialTheme();
+    setTheme(initial);
+    document.documentElement.dataset.theme = initial;
+  }, []);
 
   const toggleTheme = useCallback(() => {
-    const updatedTheme = theme === "dark" ? "light" : "dark";
-    window.localStorage.setItem("theme", updatedTheme);
-    setTheme(updatedTheme);
-  }, [theme]);
+    setTheme((prev) => {
+      const updatedTheme = prev === "dark" ? "light" : "dark";
+      window.localStorage.setItem("theme", updatedTheme);
+      document.documentElement.dataset.theme = updatedTheme;
+      return updatedTheme;
+    });
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

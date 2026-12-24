@@ -35,7 +35,6 @@ export default function ProjectCard({
   return (
     <a
       href={getLocalizedPath(locale, `/project/${project.slug}`)}
-      aria-labelledby={projectTitleId}
       className={`project-card project-card-interactive focus-surface group isolate flex h-full w-full flex-col gap-4 border border-border p-4`}
     >
       {projectLogo ? (

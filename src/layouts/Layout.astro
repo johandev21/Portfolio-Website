@@ -19,15 +19,28 @@ const fontFiles = {
 
 type FontKey = keyof typeof fontFiles;
 
+interface PreloadImage {
+  src: string;
+  srcSet?: string;
+  sizes?: string;
+  type?: string;
+}
+
 interface Props {
   locale?: Locale;
   title?: string;
   description?: string;
   hideHeader?: boolean;
   preloadFonts?: FontKey[];
+  preloadImage?: PreloadImage;
 }
 
-const { locale = "es", hideHeader = false, preloadFonts = ["poppins-400", "source-serif-400"] } = Astro.props;
+const {
+  locale = "es",
+  hideHeader = false,
+  preloadFonts = ["poppins-400", "source-serif-400"],
+  preloadImage,
+} = Astro.props;
 const meta = getUI(locale).meta;
 const title = Astro.props.title ?? meta.title;
 const description = Astro.props.description ?? meta.description;
@@ -40,6 +53,17 @@ const description = Astro.props.description ?? meta.description;
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
+    {preloadImage && (
+      <link
+        rel="preload"
+        as="image"
+        href={preloadImage.src}
+        imagesrcset={preloadImage.srcSet}
+        imagesizes={preloadImage.sizes}
+        type={preloadImage.type}
+        fetchpriority="high"
+      />
+    )}
     {preloadFonts.map((key) => (
       <link
         rel="preload"

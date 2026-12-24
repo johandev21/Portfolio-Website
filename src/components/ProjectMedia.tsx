@@ -1,16 +1,26 @@
 import type { Locale } from "../i18n/config";
 import type { MediaItem } from "../types";
 
+export interface OptimizedImageProps {
+  src: string;
+  srcSet?: string;
+  sizes?: string;
+  width?: number;
+  height?: number;
+}
+
 interface ProjectMediaProps {
   item: MediaItem;
   priority?: boolean;
   locale?: Locale;
+  optimized?: OptimizedImageProps;
 }
 
 export default function ProjectMedia({
   item,
   priority = false,
   locale = "es",
+  optimized,
 }: ProjectMediaProps) {
   const isVideo = item.type === "video";
   const videoFallback =
@@ -48,10 +58,15 @@ export default function ProjectMedia({
           className="focus-surface group relative block aspect-video w-full cursor-zoom-in overflow-hidden border border-border bg-surface"
         >
           <img
-            src={item.src}
+            src={optimized?.src ?? item.src}
+            srcSet={optimized?.srcSet}
+            sizes={optimized?.sizes}
+            width={optimized?.width}
+            height={optimized?.height}
             alt={item.title}
             loading={priority ? "eager" : "lazy"}
-            decoding="async"
+            decoding={priority ? "sync" : "async"}
+            fetchPriority={priority ? "high" : undefined}
             draggable="false"
             className="h-full w-full object-cover object-top"
           />

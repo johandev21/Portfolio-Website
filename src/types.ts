@@ -1,3 +1,5 @@
+import type { ImageMetadata } from "astro";
+
 export type IconName =
   | "nestjs"
   | "django"
@@ -82,6 +84,7 @@ export interface MediaItem {
   title: string;
   caption?: string;
   src?: string;
+  image?: ImageMetadata;
   poster?: string;
 }
 

@@ -5,7 +5,7 @@ import { getLocalizedPath } from "../i18n/config";
 import { getUI } from "../i18n/ui";
 import Icon from "../components/Icon";
 import LanguageSwitcher from "../components/LanguageSwitcher";
-import ProjectMedia from "../components/ProjectMedia";
+import ProjectMedia, { type OptimizedImageProps } from "../components/ProjectMedia";
 import ProjectLightbox from "../components/ProjectLightbox.astro";
 import ProjectStory from "../components/ProjectStory";
 import ProjectTechIcons from "../components/ProjectTechIcons";
@@ -14,9 +14,10 @@ import ThemeToggle from "../components/ThemeToggle";
 interface Props {
   project: Project;
   locale?: Locale;
+  heroOptimized?: OptimizedImageProps;
 }
 
-const { project, locale = "es" } = Astro.props;
+const { project, locale = "es", heroOptimized } = Astro.props;
 const t = getUI(locale);
 const [heroMedia, ...additionalMedia] = project.media ?? [];
 const validAdditionalMedia = additionalMedia.filter((item) => item.src);
@@ -87,7 +88,7 @@ const hasLightboxImages = (project.media ?? []).some(
 
   {heroMedia?.src && (
     <div class="mt-8 md:mt-10">
-      <ProjectMedia item={heroMedia} priority={true} locale={locale} />
+      <ProjectMedia item={heroMedia} priority={true} locale={locale} optimized={heroOptimized} />
     </div>
   )}
 

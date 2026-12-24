@@ -222,6 +222,7 @@ export const portfolioDataEn: PortfolioData = {
           title: "Workspace and contextual RAG chat",
           caption: "Source querying with streaming responses and live citations.",
           src: memsystemsNotebook.src,
+          image: memsystemsNotebook,
         },
         {
           type: "image",
@@ -277,6 +278,7 @@ export const portfolioDataEn: PortfolioData = {
           caption:
             "Task management, discipline labels, and live member presence.",
           src: tasklaneBoard.src,
+          image: tasklaneBoard,
         },
         {
           type: "image",
@@ -303,6 +305,7 @@ export const portfolioDataEn: PortfolioData = {
           title: "Product overview and architecture",
           caption: "Landing page with interactive board preview.",
           src: tasklanePreview.src,
+          image: tasklanePreview,
         },
       ],
     },
@@ -331,6 +334,7 @@ export const portfolioDataEn: PortfolioData = {
           caption:
             "Instant filtering by publisher, genre, and format.",
           src: nimboCatalog.src,
+          image: nimboCatalog,
         },
         {
           type: "image",
@@ -345,6 +349,7 @@ export const portfolioDataEn: PortfolioData = {
           caption:
             "Direct access to the catalog and highlighted titles with optimized covers.",
           src: nimboHome.src,
+          image: nimboHome,
         },
         {
           type: "image",

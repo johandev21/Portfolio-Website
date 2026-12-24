@@ -64,9 +64,10 @@ export default function Tooltip({ label, description, children }: TooltipProps) 
           closeOnClick={false}
           render={
             <span
-              className="focus-tooltip group/tooltip relative inline-flex touch-manipulation select-none"
+              className="focus-tooltip group/tooltip relative inline-flex min-h-6 min-w-6 touch-manipulation select-none items-center justify-center"
               role={isSelfOrChildLink ? undefined : "button"}
               tabIndex={isSelfOrChildLink ? undefined : 0}
+              aria-label={isSelfOrChildLink ? undefined : label}
               onPointerDown={handlePointerDown}
               onClick={handleClick}
               onKeyDown={handleKeyDown}

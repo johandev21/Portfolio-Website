@@ -220,6 +220,7 @@ export const portfolioData: PortfolioData = {
           caption:
             "Consulta de fuentes con streaming y citación en tiempo real.",
           src: memsystemsNotebook.src,
+          image: memsystemsNotebook,
         },
         {
           type: "image",
@@ -275,6 +276,7 @@ export const portfolioData: PortfolioData = {
           caption:
             "Gestión de tareas, etiquetas por disciplina y presencia de usuarios.",
           src: tasklaneBoard.src,
+          image: tasklaneBoard,
         },
         {
           type: "image",
@@ -302,6 +304,7 @@ export const portfolioData: PortfolioData = {
           title: "Vista general y arquitectura de producto",
           caption: "Landing page y previsualización interactiva de tableros.",
           src: tasklanePreview.src,
+          image: tasklanePreview,
         },
       ],
     },
@@ -330,6 +333,7 @@ export const portfolioData: PortfolioData = {
           caption:
             "Filtrado por editorial, género y formato con actualización instantánea.",
           src: nimboCatalog.src,
+          image: nimboCatalog,
         },
         {
           type: "image",
@@ -344,6 +348,7 @@ export const portfolioData: PortfolioData = {
           caption:
             "Acceso directo al catálogo y títulos destacados con portadas optimizadas.",
           src: nimboHome.src,
+          image: nimboHome,
         },
         {
           type: "image",
