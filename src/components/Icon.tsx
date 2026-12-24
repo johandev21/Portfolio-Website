@@ -1,6 +1,10 @@
 import { createElement } from "react";
 import {
   ArrowLeft,
+  ArrowUpRight,
+  Check,
+  Copy,
+  Download,
   ExternalLink,
   FileUser,
   Mail,
@@ -45,8 +49,12 @@ const sizes = {
 
 const icons = {
   "arrow-left": ArrowLeft,
+  "arrow-up-right": ArrowUpRight,
+  check: Check,
   close: X,
+  copy: Copy,
   cv: FileUser,
+  download: Download,
   "external-link": ExternalLink,
   "file-user": FileUser,
   mail: Mail,

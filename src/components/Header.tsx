@@ -1,26 +1,37 @@
 import { useCallback, useRef, useState } from "react";
+import { getLocalizedPath, type Locale } from "../i18n/config";
+import { getUI } from "../i18n/ui";
 import Icon from "./Icon";
+import LanguageSwitcher from "./LanguageSwitcher";
 import MobileMenu from "./MobileMenu";
 import ThemeToggle from "./ThemeToggle";
 
-const navItems = [
-  { href: "/#inicio", label: "Inicio" },
-  { href: "/#experiencia", label: "Experiencia" },
-  { href: "/#proyectos", label: "Proyectos" },
-  { href: "/#tecnologias", label: "Tecnologías" },
-  { href: "/#contacto", label: "Contacto" },
-];
+interface HeaderProps {
+  locale?: Locale;
+}
 
-export default function Header() {
+export default function Header({ locale = "es" }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
+  const t = getUI(locale);
+
+  const navItems = [
+    { href: getLocalizedPath(locale, "/#inicio"), label: t.nav.home },
+    { href: getLocalizedPath(locale, "/#experiencia"), label: t.nav.experience },
+    { href: getLocalizedPath(locale, "/#proyectos"), label: t.nav.projects },
+    {
+      href: getLocalizedPath(locale, "/#tecnologias"),
+      label: t.nav.technologies,
+    },
+    { href: getLocalizedPath(locale, "/#contacto"), label: t.nav.contact },
+  ];
 
   return (
     <header className="w-full px-3 pt-3 md:px-6">
       <div className="mx-auto max-w-4xl">
         <div className="flex h-14 items-center justify-between">
-          <nav aria-label="Navegación principal" className="hidden md:block">
+          <nav aria-label={t.nav.mainAria} className="hidden md:block">
             <ul className="flex items-center gap-5">
               {navItems.map((item) => (
                 <li key={item.href}>
@@ -36,11 +47,12 @@ export default function Header() {
           </nav>
 
           <div className="ml-auto flex items-center gap-1">
-            <ThemeToggle />
+            <LanguageSwitcher locale={locale} ariaLabel={t.language.ariaLabel} />
+            <ThemeToggle locale={locale} />
             <button
               ref={menuButtonRef}
               type="button"
-              aria-label={isMenuOpen ? "Cerrar menú" : "Abrir menú"}
+              aria-label={isMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
               aria-expanded={isMenuOpen}
               aria-controls="mobile-navigation"
               onClick={() => setIsMenuOpen((open) => !open)}
@@ -55,6 +67,7 @@ export default function Header() {
       {isMenuOpen && (
         <MobileMenu
           navItems={navItems}
+          locale={locale}
           onClose={closeMenu}
           triggerRef={menuButtonRef}
         />

@@ -1,4 +1,6 @@
 import type { Project } from "../types";
+import { getLocalizedPath, type Locale } from "../i18n/config";
+import { getUI } from "../i18n/ui";
 import projectBackground from "../assets/project-background.avif";
 import gestorRadLogo from "../assets/project-logos/Gestor RAD.svg";
 import memsystemsLogo from "../assets/project-logos/Memsystems.svg";
@@ -10,6 +12,7 @@ import Tooltip from "./Tooltip";
 
 interface ProjectCardProps {
   project: Project;
+  locale?: Locale;
 }
 
 const projectLogos: Record<string, string> = {
@@ -19,7 +22,11 @@ const projectLogos: Record<string, string> = {
   "gestor-rad": gestorRadLogo.src,
 };
 
-export default function ProjectCard({ project }: ProjectCardProps) {
+export default function ProjectCard({
+  project,
+  locale = "es",
+}: ProjectCardProps) {
+  const t = getUI(locale).projectDetail;
   const projectLogo = project.slug ? projectLogos[project.slug] : undefined;
   const projectTitleId = `project-${
     project.slug ?? project.title.toLowerCase().replaceAll(" ", "-")
@@ -27,7 +34,7 @@ export default function ProjectCard({ project }: ProjectCardProps) {
 
   return (
     <a
-      href={`/project/${project.slug}`}
+      href={getLocalizedPath(locale, `/project/${project.slug}`)}
       aria-labelledby={projectTitleId}
       className={`project-card project-card-interactive focus-surface group isolate flex h-full w-full flex-col gap-4 border border-border p-4`}
     >
@@ -48,7 +55,7 @@ export default function ProjectCard({ project }: ProjectCardProps) {
           />
           <div
             role="img"
-            aria-label={`Logo de ${project.title}`}
+            aria-label={`${t.logoAltPrefix} ${project.title}`}
             className="project-logo relative z-10 h-[98px] w-[84px]"
             style={{
               maskImage: `url("${projectLogo}")`,
@@ -58,7 +65,7 @@ export default function ProjectCard({ project }: ProjectCardProps) {
         </div>
       ) : (
         <Placeholder
-          label="IMAGEN DEL PROYECTO"
+          label={t.placeholderLabel}
           className="relative z-[1] h-[140px] w-full"
         />
       )}

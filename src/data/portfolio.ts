@@ -383,15 +383,11 @@ export const portfolioData: PortfolioData = {
   ],
   techCategories: [
     {
-      label: "Backend y Base de Datos",
+      label: "Lenguajes",
       technologies: [
-        { name: "NestJS", icon: "nestjs" },
-        { name: "Django", icon: "django" },
-        { name: "PostgreSQL", icon: "postgresql" },
-        { name: "MySQL", icon: "mysql" },
-        { name: "Prisma", icon: "prisma" },
-        { name: "Drizzle", icon: "drizzle" },
-        { name: "SQLite", icon: "sqlite" },
+        { name: "TypeScript", icon: "typescript" },
+        { name: "JavaScript", icon: "javascript" },
+        { name: "Python", icon: "python" },
       ],
     },
     {
@@ -399,39 +395,19 @@ export const portfolioData: PortfolioData = {
       technologies: [
         { name: "React", icon: "react" },
         { name: "Next.js", icon: "nextjs" },
-        { name: "Vite", icon: "vite" },
-        { name: "shadcn", icon: "shadcn" },
-        { name: "Tailwind", icon: "tailwind" },
+        { name: "Tailwind CSS", icon: "tailwind" },
         { name: "HTML5", icon: "html5" },
         { name: "CSS", icon: "css" },
-        { name: "JavaScript", icon: "javascript" },
       ],
     },
     {
-      label: "Lenguajes y Runtimes",
+      label: "Backend y Datos",
       technologies: [
-        { name: "TypeScript", icon: "typescript" },
-        { name: "Python", icon: "python" },
-        { name: "JavaScript", icon: "javascript" },
-        { name: "Bun", icon: "bun" },
-      ],
-    },
-    {
-      label: "Frameworks y APIs",
-      technologies: [
-        { name: "Elysia", icon: "elysia" },
         { name: "NestJS", icon: "nestjs" },
-        { name: "TanStack Router", icon: "tanstack-router" },
-      ],
-    },
-    {
-      label: "Herramientas",
-      technologies: [
-        { name: "TanStack Query", icon: "tanstack-query" },
-        { name: "TanStack Router", icon: "tanstack-router" },
-        { name: "Better Auth", icon: "better-auth" },
-        { name: "Clerk", icon: "clerk" },
-        { name: "Convex", icon: "convex" },
+        { name: "Django", icon: "django" },
+        { name: "PostgreSQL", icon: "postgresql" },
+        { name: "MySQL", icon: "mysql" },
+        { name: "Prisma", icon: "prisma" },
       ],
     },
   ],

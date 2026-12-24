@@ -1,13 +1,16 @@
 import type { TechCategory } from "../types";
-import { technologyDescriptions } from "../data/technologies";
+import type { Locale } from "../i18n/config";
+import { getTechnologyDescriptions } from "../i18n/technologies.en";
 import Icon from "./Icon";
 import Tooltip from "./Tooltip";
 
 interface TechRowProps {
   category: TechCategory;
+  locale?: Locale;
 }
 
-export default function TechRow({ category }: TechRowProps) {
+export default function TechRow({ category, locale = "es" }: TechRowProps) {
+  const technologyDescriptions = getTechnologyDescriptions(locale);
   return (
     <div className="group flex w-full flex-col items-start gap-4 border border-border p-3 transition-motion hover:bg-surface/60 motion-reduce:transition-none sm:flex-row sm:items-center sm:justify-between">
       <span className="whitespace-nowrap text-base leading-normal text-text">

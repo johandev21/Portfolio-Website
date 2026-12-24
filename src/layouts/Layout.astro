@@ -1,6 +1,8 @@
 ---
 import "../index.css";
 import Header from "../components/Header";
+import type { Locale } from "../i18n/config";
+import { getUI } from "../i18n/ui";
 import poppins400 from "@fontsource/poppins/files/poppins-latin-400-normal.woff2?url";
 import poppins500 from "@fontsource/poppins/files/poppins-latin-500-normal.woff2?url";
 import poppins600 from "@fontsource/poppins/files/poppins-latin-600-normal.woff2?url";
@@ -18,22 +20,21 @@ const fontFiles = {
 type FontKey = keyof typeof fontFiles;
 
 interface Props {
+  locale?: Locale;
   title?: string;
   description?: string;
   hideHeader?: boolean;
   preloadFonts?: FontKey[];
 }
 
-const {
-  title = "Johan Carrasco | Ingeniero de Software",
-  description = "Portafolio de Johan Carrasco, ingeniero de software especializado en aplicaciones web escalables y confiables.",
-  hideHeader = false,
-  preloadFonts = ["poppins-400", "source-serif-400"],
-} = Astro.props;
+const { locale = "es", hideHeader = false, preloadFonts = ["poppins-400", "source-serif-400"] } = Astro.props;
+const meta = getUI(locale).meta;
+const title = Astro.props.title ?? meta.title;
+const description = Astro.props.description ?? meta.description;
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang={locale}>
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -50,7 +51,7 @@ const {
     ))}
     <meta name="author" content="Johan Carrasco" />
     <meta name="theme-color" content="#0d1011" />
-    <meta property="og:locale" content="es_CL" />
+    <meta property="og:locale" content={meta.ogLocale} />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -74,19 +75,19 @@ const {
       "@context": "https://schema.org",
       "@type": "Person",
       name: "Johan Carrasco",
-      jobTitle: "Ingeniero de Software",
-      description: "Ingeniero de software especializado en aplicaciones web escalables y confiables.",
+      jobTitle: meta.jobTitle,
+      description: meta.schemaDescription,
       address: {
         "@type": "PostalAddress",
         addressLocality: "Rancagua",
         addressCountry: "CL",
       },
-      knowsAbout: ["Desarrollo web", "React", "Next.js", "NestJS", "TypeScript", "Python"],
+      knowsAbout: meta.knowsAbout,
     })} />
   </head>
   <body>
     <main class="min-h-screen w-full bg-bg font-sans text-text">
-      {!hideHeader && <Header client:load />}
+      {!hideHeader && <Header client:load locale={locale} />}
       <slot />
     </main>
   </body>

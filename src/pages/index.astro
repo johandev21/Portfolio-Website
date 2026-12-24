@@ -7,15 +7,15 @@ import TechnologiesSection from "../sections/TechnologiesSection";
 import ContactSection from "../sections/ContactSection";
 ---
 
-<Layout>
+<Layout locale="es">
   <div
     id="inicio"
     class="mx-auto flex w-full max-w-full flex-col items-stretch px-3 pt-11 md:px-8 md:pt-15 lg:max-w-4xl lg:px-0"
   >
-    <IntroSection />
-    <ExperienceSection />
-    <ProjectsSection client:idle />
-    <TechnologiesSection client:idle />
+    <IntroSection locale="es" />
+    <ExperienceSection locale="es" />
+    <ProjectsSection client:idle locale="es" />
+    <TechnologiesSection client:idle locale="es" />
+    <ContactSection client:idle locale="es" />
   </div>
-  <ContactSection client:idle />
 </Layout>

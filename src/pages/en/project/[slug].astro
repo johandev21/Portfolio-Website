@@ -1,0 +1,34 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import ProjectDetails from "../../../components/ProjectDetails.astro";
+import { getPortfolioData } from "../../../data/portfolio.en";
+
+export function getStaticPaths() {
+  return getPortfolioData("en")
+    .projects.filter((project) => project.slug)
+    .map((project) => ({
+      params: { slug: project.slug },
+      props: { project },
+    }));
+}
+
+const { project } = Astro.props;
+---
+
+<Layout
+  locale="en"
+  title={`${project.title} | Johan Carrasco`}
+  description={project.subtitle}
+  hideHeader
+  preloadFonts={[
+    "poppins-400",
+    "poppins-500",
+    "poppins-600",
+    "source-serif-400",
+    "source-serif-600",
+  ]}
+>
+  <div class="mx-auto flex w-full max-w-full flex-col items-stretch px-3 pt-10 md:px-8 md:pt-14 lg:px-0">
+    <ProjectDetails project={project} locale="en" />
+  </div>
+</Layout>

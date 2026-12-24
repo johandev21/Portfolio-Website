@@ -1,7 +1,13 @@
 import { createElement, useCallback, useEffect, useState } from "react";
 import { Moon, Sun } from "lucide";
+import type { Locale } from "../i18n/config";
+import { getUI } from "../i18n/ui";
 
 type Theme = "light" | "dark";
+
+interface ThemeToggleProps {
+  locale?: Locale;
+}
 
 function getInitialTheme(): Theme {
   if (typeof window === "undefined") return "dark";
@@ -32,8 +38,9 @@ function renderIcon(iconNode: typeof Sun) {
   );
 }
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ locale = "es" }: ThemeToggleProps) {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const t = getUI(locale);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -77,7 +84,9 @@ export default function ThemeToggle() {
   return (
     <button
       type="button"
-      aria-label={`Cambiar a tema ${nextTheme === "dark" ? "oscuro" : "claro"}`}
+      aria-label={
+        nextTheme === "dark" ? t.theme.switchToDark : t.theme.switchToLight
+      }
       aria-keyshortcuts="d"
       onClick={toggleTheme}
       className="focus-control inline-flex h-9 w-9 items-center justify-center rounded-none text-text-soft transition-motion hover:text-accent"

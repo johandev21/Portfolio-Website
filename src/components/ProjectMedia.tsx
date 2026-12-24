@@ -1,15 +1,26 @@
+import type { Locale } from "../i18n/config";
 import type { MediaItem } from "../types";
 
 interface ProjectMediaProps {
   item: MediaItem;
   priority?: boolean;
+  locale?: Locale;
 }
 
 export default function ProjectMedia({
   item,
   priority = false,
+  locale = "es",
 }: ProjectMediaProps) {
   const isVideo = item.type === "video";
+  const videoFallback =
+    locale === "en"
+      ? "Your browser cannot play this video."
+      : "Tu navegador no puede reproducir este video.";
+  const expandLabel =
+    locale === "en"
+      ? `Expand image: ${item.title}`
+      : `Ampliar imagen: ${item.title}`;
 
   return (
     <figure className="flex flex-col gap-2">
@@ -24,7 +35,7 @@ export default function ProjectMedia({
             preload="metadata"
           >
             {item.src && <source src={item.src} type="video/mp4" />}
-            Tu navegador no puede reproducir este video.
+            {videoFallback}
           </video>
         </div>
       ) : (
@@ -33,7 +44,7 @@ export default function ProjectMedia({
           data-lightbox-item
           data-lightbox-title={item.title}
           data-lightbox-caption={item.caption}
-          aria-label={`Ampliar imagen: ${item.title}`}
+          aria-label={expandLabel}
           className="focus-surface group relative block aspect-video w-full cursor-zoom-in overflow-hidden border border-border bg-surface"
         >
           <img

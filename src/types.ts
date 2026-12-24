@@ -34,7 +34,11 @@ export type IconName =
   | "close"
   | "cv"
   | "file-user"
-  | "menu";
+  | "menu"
+  | "copy"
+  | "check"
+  | "download"
+  | "arrow-up-right";
 
 export type TechnologyIconName = Exclude<
   IconName,
@@ -49,6 +53,10 @@ export type TechnologyIconName = Exclude<
   | "cv"
   | "file-user"
   | "menu"
+  | "copy"
+  | "check"
+  | "download"
+  | "arrow-up-right"
 >;
 
 export type BulletPoint = string;

@@ -1,5 +1,11 @@
 import { useEffect, useState, createElement } from "react";
 import { ChevronUp } from "lucide";
+import type { Locale } from "../i18n/config";
+import { getUI } from "../i18n/ui";
+
+interface BackToTopProps {
+  locale?: Locale;
+}
 
 const icon = (
   <svg
@@ -18,8 +24,9 @@ const icon = (
   </svg>
 );
 
-export default function BackToTop() {
+export default function BackToTop({ locale = "es" }: BackToTopProps) {
   const [isVisible, setIsVisible] = useState(false);
+  const t = getUI(locale);
 
   useEffect(() => {
     let frameId: number | null = null;
@@ -57,7 +64,7 @@ export default function BackToTop() {
   return (
     <button
       type="button"
-      aria-label="Volver arriba"
+      aria-label={t.backToTop.label}
       aria-hidden={!isVisible}
       tabIndex={isVisible ? 0 : -1}
       onClick={handleClick}

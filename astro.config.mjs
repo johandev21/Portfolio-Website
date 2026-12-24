@@ -1,19 +1,17 @@
 // @ts-check
-import { defineConfig, envField } from "astro/config";
+import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  integrations: [react()],
-  env: {
-    schema: {
-      WEB3FORMS_ACCESS_KEY: envField.string({
-        context: "client",
-        access: "public",
-        optional: true,
-      }),
+  i18n: {
+    defaultLocale: "es",
+    locales: ["es", "en"],
+    routing: {
+      prefixDefaultLocale: false,
     },
   },
+  integrations: [react()],
   prefetch: {
     prefetchAll: true,
     defaultStrategy: "hover",

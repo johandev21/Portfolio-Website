@@ -1,16 +1,23 @@
 ---
 import type { Project } from "../types";
+import type { Locale } from "../i18n/config";
+import { getLocalizedPath } from "../i18n/config";
+import { getUI } from "../i18n/ui";
 import Icon from "../components/Icon";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 import ProjectMedia from "../components/ProjectMedia";
 import ProjectLightbox from "../components/ProjectLightbox.astro";
 import ProjectStory from "../components/ProjectStory";
 import ProjectTechIcons from "../components/ProjectTechIcons";
+import ThemeToggle from "../components/ThemeToggle";
 
 interface Props {
   project: Project;
+  locale?: Locale;
 }
 
-const { project } = Astro.props;
+const { project, locale = "es" } = Astro.props;
+const t = getUI(locale);
 const [heroMedia, ...additionalMedia] = project.media ?? [];
 const validAdditionalMedia = additionalMedia.filter((item) => item.src);
 const hasLightboxImages = (project.media ?? []).some(
@@ -20,19 +27,25 @@ const hasLightboxImages = (project.media ?? []).some(
 
 <article class="mx-auto w-full max-w-4xl pb-24">
   <header>
-    <a
-      href="/#proyectos"
-      class="focus-link group inline-flex items-center gap-2 rounded-none text-sm leading-none text-muted transition-motion motion-reduce:transition-none"
-    >
-      <Icon
-        name="arrow-left"
-        size={16}
-        className="transition-motion hoverable:group-hover:-translate-x-0.5 motion-reduce:transition-none"
-      />
-      <span class="transition-motion hoverable:group-hover:text-text">
-        Volver a proyectos
-      </span>
-    </a>
+    <div class="flex items-center justify-between gap-4">
+      <a
+        href={getLocalizedPath(locale, "/#proyectos")}
+        class="focus-link group inline-flex items-center gap-2 rounded-none text-sm leading-none text-muted transition-motion motion-reduce:transition-none"
+      >
+        <Icon
+          name="arrow-left"
+          size={16}
+          className="transition-motion hoverable:group-hover:-translate-x-0.5 motion-reduce:transition-none"
+        />
+        <span class="transition-motion hoverable:group-hover:text-text">
+          {t.projectDetail.backToProjects}
+        </span>
+      </a>
+      <div class="flex items-center gap-1">
+        <LanguageSwitcher client:idle locale={locale} />
+        <ThemeToggle client:idle locale={locale} />
+      </div>
+    </div>
 
     <div class="mt-6 md:mt-7">
       <div class="max-w-2xl">
@@ -51,7 +64,7 @@ const hasLightboxImages = (project.media ?? []).some(
                 rel="noreferrer"
                 class="focus-link group inline-flex items-center gap-1.5 rounded-none text-sm leading-none font-medium text-accent underline decoration-transparent underline-offset-4 transition-motion hoverable:hover:decoration-current motion-reduce:transition-none"
               >
-                Ver sitio
+                {t.projectDetail.viewSite}
               </a>
             )}
             {project.githubUrl && (
@@ -61,7 +74,7 @@ const hasLightboxImages = (project.media ?? []).some(
                 rel="noreferrer"
                 class="focus-link group inline-flex items-center gap-1.5 rounded-none text-sm leading-none font-medium text-accent underline decoration-transparent underline-offset-4 transition-motion hoverable:hover:decoration-current motion-reduce:transition-none"
               >
-                Ver código
+                {t.projectDetail.viewCode}
               </a>
             )}
           </div>
@@ -74,12 +87,12 @@ const hasLightboxImages = (project.media ?? []).some(
 
   {heroMedia?.src && (
     <div class="mt-8 md:mt-10">
-      <ProjectMedia item={heroMedia} priority={true} />
+      <ProjectMedia item={heroMedia} priority={true} locale={locale} />
     </div>
   )}
 
   <div class="mt-10 md:mt-14">
-    <ProjectStory project={project} />
+    <ProjectStory project={project} locale={locale} />
   </div>
 
   {validAdditionalMedia.length > 0 && (
@@ -89,11 +102,11 @@ const hasLightboxImages = (project.media ?? []).some(
           id="project-media-title"
           class="font-serif text-2xl leading-normal font-normal text-text"
         >
-          Galería y Multimedia
+          {t.projectDetail.galleryTitle}
         </h2>
         <div class="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
           {validAdditionalMedia.map((item) => (
-            <ProjectMedia item={item} />
+            <ProjectMedia item={item} locale={locale} />
           ))}
         </div>
       </section>
@@ -101,4 +114,4 @@ const hasLightboxImages = (project.media ?? []).some(
   )}
 </article>
 
-{hasLightboxImages && <ProjectLightbox />}
+{hasLightboxImages && <ProjectLightbox locale={locale} />}

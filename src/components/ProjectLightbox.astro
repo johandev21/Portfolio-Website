@@ -1,181 +1,399 @@
 ---
+import type { Locale } from "../i18n/config";
+import { getUI } from "../i18n/ui";
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = "es" } = Astro.props;
+const labels = getUI(locale).lightbox;
 ---
 
 <dialog
   class="project-lightbox"
   data-lightbox-dialog
-  aria-labelledby="project-lightbox-title"
-  aria-describedby="project-lightbox-caption"
+  data-lightbox-locale={locale}
+  tabindex="-1"
+  aria-modal="true"
+  aria-label={labels.dialogAria}
 >
-  <div class="project-lightbox__frame">
-    <div class="project-lightbox__bar">
-      <p
-        class="project-lightbox__counter"
-        data-lightbox-counter
-        aria-live="polite"
-        aria-atomic="true"
-      ></p>
+  <div
+    class="project-lightbox-sr-only"
+    data-lightbox-live
+    aria-live="polite"
+    aria-atomic="true"
+  ></div>
+
+  <!-- Standalone Transparent Editorial Duo-Tone Cursor (Desktop Only) -->
+  <div
+    class="project-lightbox__cursor"
+    data-lightbox-cursor
+    data-cursor="zoom-in"
+    aria-hidden="true"
+  >
+    <img
+      class="project-lightbox__cursor-img"
+      data-lightbox-cursor-img
+      src="/cursors/zoom-in.png"
+      alt=""
+    />
+  </div>
+
+  <!-- Floating Pure Stage Top Bar -->
+  <div class="project-lightbox__topbar project-lightbox__hud">
+    <span
+      class="project-lightbox__control project-lightbox__counter"
+      data-lightbox-counter
+    ></span>
+    <div class="project-lightbox__group">
+      <button
+        type="button"
+        class="project-lightbox__control"
+        data-lightbox-reset
+        hidden
+        aria-label={labels.resetView}
+      >
+        <svg class="project-lightbox__icon" width="18" height="18" viewBox="0 0 24 24">
+          <path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4" />
+          <rect x="9" y="9" width="6" height="6" />
+        </svg>
+      </button>
       <button
         type="button"
         class="project-lightbox__control"
         data-lightbox-close
-        aria-label="Cerrar imagen ampliada"
+        aria-label={labels.close}
       >
-        <svg
-          aria-hidden="true"
-          class="project-lightbox__icon"
-          fill="none"
-          stroke="currentColor"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="1.75"
-          viewBox="0 0 24 24"
-        >
-          <path d="M18 6 6 18M6 6l12 12" />
-        </svg>
-      </button>
-    </div>
-
-    <div class="project-lightbox__stage" data-lightbox-backdrop>
-      <img
-        class="project-lightbox__image"
-        data-lightbox-image
-        alt=""
-        draggable="false"
-      />
-    </div>
-
-    <div class="project-lightbox__footer">
-      <button
-        type="button"
-        class="project-lightbox__control"
-        data-lightbox-prev
-        aria-label="Imagen anterior"
-      >
-        <svg
-          aria-hidden="true"
-          class="project-lightbox__icon"
-          fill="none"
-          stroke="currentColor"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="1.75"
-          viewBox="0 0 24 24"
-        >
-          <path d="m15 18-6-6 6-6" />
-        </svg>
-      </button>
-
-      <div class="project-lightbox__caption">
-        <h2 id="project-lightbox-title" data-lightbox-heading></h2>
-        <p id="project-lightbox-caption" data-lightbox-description></p>
-      </div>
-
-      <button
-        type="button"
-        class="project-lightbox__control"
-        data-lightbox-next
-        aria-label="Imagen siguiente"
-      >
-        <svg
-          aria-hidden="true"
-          class="project-lightbox__icon"
-          fill="none"
-          stroke="currentColor"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="1.75"
-          viewBox="0 0 24 24"
-        >
-          <path d="m9 18 6-6-6-6" />
+        <svg class="project-lightbox__icon" width="18" height="18" viewBox="0 0 24 24">
+          <path d="M17.5 6.5 6.5 17.5M6.5 6.5l11 11" />
         </svg>
       </button>
     </div>
   </div>
+
+  <!-- Desktop Edge Navigation (Hidden on Touch Devices & When Zoomed) -->
+  <button
+    type="button"
+    class="project-lightbox__control project-lightbox__hud project-lightbox__nav project-lightbox__nav--prev"
+    data-lightbox-prev
+    aria-label={labels.prevImage}
+  >
+    <svg class="project-lightbox__icon" width="18" height="18" viewBox="0 0 24 24">
+      <path d="M19 12H6" />
+      <path d="m11.5 6.5-5.5 5.5 5.5 5.5" />
+    </svg>
+  </button>
+  <button
+    type="button"
+    class="project-lightbox__control project-lightbox__hud project-lightbox__nav project-lightbox__nav--next"
+    data-lightbox-next
+    aria-label={labels.nextImage}
+  >
+    <svg class="project-lightbox__icon" width="18" height="18" viewBox="0 0 24 24">
+      <path d="M5 12h13" />
+      <path d="m12.5 6.5 5.5 5.5-5.5 5.5" />
+    </svg>
+  </button>
+
+  <!-- Zoomable / Pannable Stage -->
+  <div class="project-lightbox__stage" data-lightbox-stage>
+    <img
+      class="project-lightbox__image"
+      data-lightbox-image
+      alt=""
+      draggable="false"
+    />
+  </div>
+
+  <!-- Transient Zoom Percentage Pill -->
+  <div class="project-lightbox__zoom-pill" data-lightbox-zoom-pill aria-hidden="true">
+    100%
+  </div>
 </dialog>
 
 <script>
-  const dialog = document.querySelector<HTMLDialogElement>(
-    "[data-lightbox-dialog]",
-  );
+  const dialog = document.querySelector<HTMLDialogElement>("[data-lightbox-dialog]");
 
   if (dialog) {
     const triggers = Array.from(
       document.querySelectorAll<HTMLAnchorElement>("[data-lightbox-item]"),
     ).filter((trigger) => trigger.getAttribute("href"));
 
+    const stage = dialog.querySelector<HTMLElement>("[data-lightbox-stage]");
     const image = dialog.querySelector<HTMLImageElement>("[data-lightbox-image]");
     const counter = dialog.querySelector<HTMLElement>("[data-lightbox-counter]");
-    const title = dialog.querySelector<HTMLElement>("[data-lightbox-heading]");
-    const caption = dialog.querySelector<HTMLElement>("[data-lightbox-description]");
-    const closeButton = dialog.querySelector<HTMLButtonElement>(
-      "[data-lightbox-close]",
-    );
-    const previousButton = dialog.querySelector<HTMLButtonElement>(
-      "[data-lightbox-prev]",
-    );
-    const nextButton = dialog.querySelector<HTMLButtonElement>(
-      "[data-lightbox-next]",
-    );
+    const liveEl = dialog.querySelector<HTMLElement>("[data-lightbox-live]");
+    const zoomPill = dialog.querySelector<HTMLElement>("[data-lightbox-zoom-pill]");
+    const cursorEl = dialog.querySelector<HTMLElement>("[data-lightbox-cursor]");
+    const cursorImg = dialog.querySelector<HTMLImageElement>("[data-lightbox-cursor-img]");
+    const resetButton = dialog.querySelector<HTMLButtonElement>("[data-lightbox-reset]");
+    const closeButton = dialog.querySelector<HTMLButtonElement>("[data-lightbox-close]");
+    const previousButton = dialog.querySelector<HTMLButtonElement>("[data-lightbox-prev]");
+    const nextButton = dialog.querySelector<HTMLButtonElement>("[data-lightbox-next]");
 
     if (
       triggers.length &&
+      stage &&
       image &&
       counter &&
-      title &&
-      caption &&
       closeButton &&
       previousButton &&
-      nextButton
+      nextButton &&
+      resetButton
     ) {
+      const MIN_SCALE = 1;
+      const MAX_SCALE = 4;
+      const ZOOM_STOPS = [1, 1.25, 1.5, 2, 3, 4];
+
       let currentIndex = 0;
       let lastTrigger: HTMLAnchorElement | null = null;
-      let previousBodyOverflow = "";
+      let previousDocOverflow = "";
+      let scale = 1;
+      let tx = 0;
+      let ty = 0;
+      let idleTimer: number | undefined;
+      let pillTimer: number | undefined;
 
-      const show = (index: number) => {
-        currentIndex = (index + triggers.length) % triggers.length;
-        const trigger = triggers[currentIndex];
-        const imageTitle = trigger.dataset.lightboxTitle ?? "";
-        const imageCaption = trigger.dataset.lightboxCaption ?? "";
-        const multiple = triggers.length > 1;
+      // Custom cursor state (desktop fine pointer only)
+      let cursorX = -100;
+      let cursorY = -100;
+      let cursorInsideStage = false;
+      let cursorRaf: number | null = null;
+      let lastCursorState = "";
 
-        image.src = trigger.getAttribute("href") ?? "";
-        image.alt = imageTitle;
-        title.textContent = imageTitle;
-        counter.textContent = `${currentIndex + 1} / ${triggers.length}`;
+      // Pointer & gesture tracking
+      const pointers = new Map<number, { x: number; y: number }>();
+      let dragState: {
+        id: number;
+        startX: number;
+        startY: number;
+        startTx: number;
+        startTy: number;
+        moved: boolean;
+        captured: boolean;
+        insideImg: boolean;
+        time: number;
+      } | null = null;
+      let pinchState: {
+        prevDist: number;
+        prevMid: { x: number; y: number };
+      } | null = null;
+      let swipeState: { dx: number } | null = null;
+      let lastTap = { time: 0, x: 0, y: 0 };
 
-        if (imageCaption) {
-          caption.textContent = imageCaption;
-          caption.hidden = false;
-          dialog.setAttribute(
-            "aria-describedby",
-            "project-lightbox-caption",
-          );
-        } else {
-          caption.textContent = "";
-          caption.hidden = true;
-          dialog.removeAttribute("aria-describedby");
+      const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+      // Preload Editorial Duo-Tone cursor sprites
+      ["zoom-in", "grab", "grabbing"].forEach((state) => {
+        const pre = new Image();
+        pre.src = `/cursors/${state}.png`;
+      });
+
+      const pointInsideImage = (clientX: number, clientY: number) => {
+        const r = image.getBoundingClientRect();
+        return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+      };
+
+      const syncCustomCursorState = () => {
+        if (!cursorEl || !cursorImg || !cursorInsideStage) return;
+        let nextState = "close";
+        if (stage.classList.contains("is-dragging")) {
+          nextState = "grabbing";
+        } else if (scale > 1.02) {
+          nextState = "grab";
+        } else if (pointInsideImage(cursorX, cursorY)) {
+          nextState = "zoom-in";
         }
 
+        if (nextState === "close") {
+          stage.classList.remove("has-custom-cursor");
+          cursorEl.dataset.cursor = "close";
+          return;
+        }
+
+        stage.classList.add("has-custom-cursor");
+        cursorEl.dataset.cursor = nextState;
+        if (nextState !== lastCursorState) {
+          cursorImg.src = `/cursors/${nextState}.png`;
+          lastCursorState = nextState;
+        }
+      };
+
+      const renderCustomCursor = () => {
+        cursorRaf = null;
+        if (!cursorEl) return;
+        cursorEl.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0)`;
+        syncCustomCursorState();
+      };
+
+      const showCustomCursor = (x: number, y: number) => {
+        cursorX = x;
+        cursorY = y;
+        cursorInsideStage = true;
+        cursorEl?.classList.add("is-visible");
+        if (!cursorRaf) cursorRaf = requestAnimationFrame(renderCustomCursor);
+      };
+
+      const hideCustomCursor = () => {
+        cursorInsideStage = false;
+        cursorEl?.classList.remove("is-visible");
+      };
+
+      const wakeHud = () => {
+        dialog.classList.remove("is-hud-hidden");
+        window.clearTimeout(idleTimer);
+        idleTimer = window.setTimeout(() => {
+          if (dialog.open) dialog.classList.add("is-hud-hidden");
+        }, 2400);
+      };
+
+      const getActualPixelScale = () => {
+        if (!image.naturalWidth || !image.offsetWidth) return 2;
+        return clamp(image.naturalWidth / image.offsetWidth, 1.5, MAX_SCALE);
+      };
+
+      const nextZoomStop = (dir: number) => {
+        if (dir > 0) return ZOOM_STOPS.find((s) => s > scale + 0.04) ?? MAX_SCALE;
+        for (let i = ZOOM_STOPS.length - 1; i >= 0; i--) {
+          if (ZOOM_STOPS[i] < scale - 0.04) return ZOOM_STOPS[i];
+        }
+        return MIN_SCALE;
+      };
+
+      const clampPan = () => {
+        const maxX = Math.max(0, (image.offsetWidth * scale - stage.clientWidth) / 2);
+        const maxY = Math.max(0, (image.offsetHeight * scale - stage.clientHeight) / 2);
+        tx = clamp(tx, -maxX, maxX);
+        ty = clamp(ty, -maxY, maxY);
+      };
+
+      const applyTransform = () => {
+        image.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+        const zoomed = scale > 1.02;
+        stage.classList.toggle("is-zoomed", zoomed);
+        dialog.classList.toggle("is-zoomed-mode", zoomed);
+        resetButton.hidden = !zoomed;
+        syncCustomCursorState();
+
+        if (zoomPill) {
+          zoomPill.textContent = `${Math.round(scale * 100)}%`;
+          zoomPill.style.opacity = zoomed ? "1" : "0";
+          window.clearTimeout(pillTimer);
+          pillTimer = window.setTimeout(() => {
+            zoomPill.style.opacity = "0";
+          }, 1000);
+        }
+      };
+
+      const zoomAtClientPoint = (
+        nextScale: number,
+        clientX: number,
+        clientY: number,
+        animate = false,
+      ) => {
+        image.classList.toggle("is-animating", animate);
+        const clampedNext = clamp(nextScale, MIN_SCALE, MAX_SCALE);
+        const rect = stage.getBoundingClientRect();
+        const px = clientX - (rect.left + rect.width / 2);
+        const py = clientY - (rect.top + rect.height / 2);
+
+        const ratio = clampedNext / scale;
+        tx = px - (px - tx) * ratio;
+        ty = py - (py - ty) * ratio;
+        scale = clampedNext;
+
+        if (scale <= 1.01) {
+          scale = 1;
+          tx = 0;
+          ty = 0;
+        } else {
+          clampPan();
+        }
+        applyTransform();
+      };
+
+      const resetZoom = (animate = true) => {
+        image.classList.toggle("is-animating", animate);
+        scale = 1;
+        tx = 0;
+        ty = 0;
+        applyTransform();
+        wakeHud();
+      };
+
+      const zoomCentered = (targetScale: number) => {
+        const rect = stage.getBoundingClientRect();
+        zoomAtClientPoint(targetScale, rect.left + rect.width / 2, rect.top + rect.height / 2, true);
+      };
+
+      const show = (index: number, smooth = true) => {
+        currentIndex = (index + triggers.length) % triggers.length;
+        const trigger = triggers[currentIndex];
+        const nextSrc = trigger.getAttribute("href") ?? "";
+        const imageTitle = trigger.dataset.lightboxTitle ?? "";
+        const multiple = triggers.length > 1;
+
+        resetZoom(false);
+
+        if (smooth && image.src) {
+          image.classList.add("is-swapping");
+          window.setTimeout(() => {
+            image.src = nextSrc;
+            image.alt = imageTitle;
+            image.classList.remove("is-swapping");
+          }, 65);
+        } else {
+          image.src = nextSrc;
+          image.alt = imageTitle;
+        }
+
+        counter.textContent = `${String(currentIndex + 1).padStart(2, "0")} / ${String(triggers.length).padStart(2, "0")}`;
         previousButton.hidden = !multiple;
         nextButton.hidden = !multiple;
+
+        if (liveEl) {
+          const isEn = dialog.dataset.lightboxLocale === "en";
+          liveEl.textContent = isEn
+            ? `Image ${currentIndex + 1} of ${triggers.length}`
+            : `Imagen ${currentIndex + 1} de ${triggers.length}`;
+        }
+
+        if (multiple) {
+          const nextIdx = (currentIndex + 1) % triggers.length;
+          const prevIdx = (currentIndex - 1 + triggers.length) % triggers.length;
+          [nextIdx, prevIdx].forEach((i) => {
+            const href = triggers[i].getAttribute("href");
+            if (href) {
+              const pre = new Image();
+              pre.src = href;
+            }
+          });
+        }
       };
 
       const close = () => {
+        hideCustomCursor();
         if (dialog.open) dialog.close();
       };
 
       const open = (index: number, trigger: HTMLAnchorElement) => {
         lastTrigger = trigger;
-        show(index);
+        show(index, false);
+        hideCustomCursor();
 
         if (!dialog.open) {
-          previousBodyOverflow = document.body.style.overflow;
-          document.body.style.overflow = "hidden";
+          previousDocOverflow = document.documentElement.style.overflow;
+          document.documentElement.style.overflow = "hidden";
           dialog.showModal();
         }
 
-        closeButton.focus();
+        dialog.focus({ preventScroll: true });
+        wakeHud();
+        requestAnimationFrame(() => {
+          clampPan();
+          applyTransform();
+        });
       };
 
       triggers.forEach((trigger, index) => {
@@ -189,35 +407,252 @@
           ) {
             return;
           }
-
           event.preventDefault();
           open(index, trigger);
         });
       });
 
       closeButton.addEventListener("click", close);
-      previousButton.addEventListener("click", () => show(currentIndex - 1));
-      nextButton.addEventListener("click", () => show(currentIndex + 1));
+      resetButton.addEventListener("click", () => resetZoom(true));
+      previousButton.addEventListener("click", () => {
+        if (triggers.length > 1) show(currentIndex - 1);
+      });
+      nextButton.addEventListener("click", () => {
+        if (triggers.length > 1) show(currentIndex + 1);
+      });
 
-      dialog.addEventListener("click", (event) => {
-        if (
-          event.target instanceof Element &&
-          event.target.closest("[data-lightbox-backdrop]")
-        ) {
-          close();
+      stage.addEventListener("pointerenter", (e) => {
+        if (e.pointerType !== "mouse") return;
+        showCustomCursor(e.clientX, e.clientY);
+      });
+
+      stage.addEventListener("pointerleave", (e) => {
+        if (e.pointerType !== "mouse") return;
+        if (!stage.classList.contains("is-dragging")) hideCustomCursor();
+      });
+
+      dialog.addEventListener("pointerover", (e) => {
+        if (e.target instanceof Element && e.target.closest(".project-lightbox__control")) {
+          hideCustomCursor();
+        }
+      });
+
+      stage.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const rawDelta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+          const sensitivity = e.ctrlKey ? 0.01 : 0.0024;
+          zoomAtClientPoint(scale * Math.exp(-rawDelta * sensitivity), e.clientX, e.clientY, false);
+        },
+        { passive: false },
+      );
+
+      stage.addEventListener("dblclick", (e) => {
+        if (!pointInsideImage(e.clientX, e.clientY)) return;
+        e.preventDefault();
+        zoomAtClientPoint(scale > 1.05 ? 1 : 2.25, e.clientX, e.clientY, true);
+      });
+
+      stage.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (pointers.size === 1) {
+          dragState = {
+            id: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            startTx: tx,
+            startTy: ty,
+            moved: false,
+            captured: false,
+            insideImg: pointInsideImage(e.clientX, e.clientY),
+            time: performance.now(),
+          };
+          swipeState = null;
+        } else if (pointers.size === 2) {
+          const [p1, p2] = Array.from(pointers.values());
+          const rect = stage.getBoundingClientRect();
+          pinchState = {
+            prevDist: Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1,
+            prevMid: {
+              x: (p1.x + p2.x) / 2 - (rect.left + rect.width / 2),
+              y: (p1.y + p2.y) / 2 - (rect.top + rect.height / 2),
+            },
+          };
+          dragState = null;
+          swipeState = null;
+          image.classList.remove("is-animating");
+        }
+      });
+
+      stage.addEventListener("pointermove", (e) => {
+        wakeHud();
+        if (e.pointerType === "mouse") showCustomCursor(e.clientX, e.clientY);
+
+        if (!pointers.has(e.pointerId)) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (pointers.size === 2 && pinchState) {
+          const [p1, p2] = Array.from(pointers.values());
+          const rect = stage.getBoundingClientRect();
+          const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+          const mid = {
+            x: (p1.x + p2.x) / 2 - (rect.left + rect.width / 2),
+            y: (p1.y + p2.y) / 2 - (rect.top + rect.height / 2),
+          };
+          const nextScale = clamp(scale * (dist / pinchState.prevDist), MIN_SCALE, MAX_SCALE);
+          const ratio = nextScale / scale;
+          tx = mid.x - (pinchState.prevMid.x - tx) * ratio;
+          ty = mid.y - (pinchState.prevMid.y - ty) * ratio;
+          scale = nextScale;
+          if (scale <= 1.01) {
+            scale = 1;
+            tx = 0;
+            ty = 0;
+          } else {
+            clampPan();
+          }
+          applyTransform();
+          pinchState.prevDist = dist;
+          pinchState.prevMid = mid;
+          return;
+        }
+
+        if (!dragState || dragState.id !== e.pointerId) return;
+        const dx = e.clientX - dragState.startX;
+        const dy = e.clientY - dragState.startY;
+        if (!dragState.moved && Math.hypot(dx, dy) > 6) {
+          dragState.moved = true;
+          if (!dragState.captured) {
+            stage.setPointerCapture(e.pointerId);
+            dragState.captured = true;
+          }
+        }
+
+        if (scale > 1.02 && dragState.moved) {
+          image.classList.remove("is-animating");
+          stage.classList.add("is-dragging");
+          tx = dragState.startTx + dx;
+          ty = dragState.startTy + dy;
+          clampPan();
+          applyTransform();
+        } else if (e.pointerType === "touch" && dragState.moved && triggers.length > 1) {
+          if (!swipeState && Math.abs(dx) > Math.abs(dy) * 1.2) swipeState = { dx: 0 };
+          if (swipeState) {
+            image.classList.remove("is-animating");
+            swipeState.dx = dx;
+            tx = dx * 0.65;
+            applyTransform();
+          }
+        }
+      });
+
+      const endPointer = (e: PointerEvent) => {
+        if (stage.hasPointerCapture(e.pointerId)) stage.releasePointerCapture(e.pointerId);
+        pointers.delete(e.pointerId);
+        stage.classList.remove("is-dragging");
+        syncCustomCursorState();
+
+        if (pointers.size === 1) {
+          const [remId, remPos] = Array.from(pointers.entries())[0];
+          dragState = {
+            id: remId,
+            startX: remPos.x,
+            startY: remPos.y,
+            startTx: tx,
+            startTy: ty,
+            moved: true,
+            captured: false,
+            insideImg: true,
+            time: performance.now(),
+          };
+          pinchState = null;
+          return;
+        }
+
+        if (pointers.size === 0) {
+          if (swipeState) {
+            const elapsed = Math.max(1, performance.now() - (dragState?.time ?? 0));
+            const vx = swipeState.dx / elapsed;
+            if (Math.abs(swipeState.dx) > 55 || Math.abs(vx) > 0.45) {
+              show(swipeState.dx < 0 ? currentIndex + 1 : currentIndex - 1);
+            } else {
+              resetZoom(true);
+            }
+            swipeState = null;
+            dragState = null;
+            return;
+          }
+
+          if (dragState && !dragState.moved) {
+            if (e.pointerType === "touch" && dragState.insideImg) {
+              const now = performance.now();
+              if (now - lastTap.time < 300 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+                zoomAtClientPoint(scale > 1.05 ? 1 : 2.25, e.clientX, e.clientY, true);
+                lastTap = { time: 0, x: 0, y: 0 };
+              } else {
+                lastTap = { time: now, x: e.clientX, y: e.clientY };
+                dialog.classList.toggle("is-hud-hidden");
+                if (!dialog.classList.contains("is-hud-hidden")) wakeHud();
+              }
+            } else if (!dragState.insideImg && scale <= 1.02) {
+              close();
+            }
+          }
+
+          dragState = null;
+          pinchState = null;
+        }
+      };
+
+      stage.addEventListener("pointerup", endPointer);
+      stage.addEventListener("pointercancel", endPointer);
+
+      dialog.addEventListener("cancel", (e) => {
+        if (scale > 1.05) {
+          e.preventDefault();
+          resetZoom(true);
         }
       });
 
       dialog.addEventListener("keydown", (event) => {
-        if (event.key === "ArrowLeft") {
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+        if (event.key === "ArrowLeft" && triggers.length > 1) {
           event.preventDefault();
           show(currentIndex - 1);
           return;
         }
 
-        if (event.key === "ArrowRight") {
+        if (event.key === "ArrowRight" && triggers.length > 1) {
           event.preventDefault();
           show(currentIndex + 1);
+          return;
+        }
+
+        if (event.key === "+" || event.key === "=") {
+          event.preventDefault();
+          zoomCentered(nextZoomStop(1));
+          return;
+        }
+
+        if (event.key === "-" || event.key === "_") {
+          event.preventDefault();
+          zoomCentered(nextZoomStop(-1));
+          return;
+        }
+
+        if (event.key === "0") {
+          event.preventDefault();
+          resetZoom(true);
+          return;
+        }
+
+        if (event.key === "1") {
+          event.preventDefault();
+          zoomCentered(getActualPixelScale());
           return;
         }
 
@@ -242,8 +677,18 @@
         }
       });
 
+      window.addEventListener("resize", () => {
+        if (dialog.open) {
+          clampPan();
+          applyTransform();
+        }
+      });
+
       dialog.addEventListener("close", () => {
-        document.body.style.overflow = previousBodyOverflow;
+        hideCustomCursor();
+        window.clearTimeout(idleTimer);
+        window.clearTimeout(pillTimer);
+        document.documentElement.style.overflow = previousDocOverflow;
         lastTrigger?.focus({ preventScroll: true });
       });
     }
