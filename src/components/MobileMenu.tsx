@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { getPortfolioData } from "../data/portfolio.en";
 import type { Locale } from "../i18n/config";
 import { getUI } from "../i18n/ui";
@@ -149,7 +150,7 @@ export default function MobileMenu({
     return () => desktopQuery.removeEventListener("change", handleDesktopChange);
   }, [onClose]);
 
-  return (
+  const content = (
     <div
       ref={dialogRef}
       id="mobile-navigation"
@@ -210,4 +211,7 @@ export default function MobileMenu({
       </nav>
     </div>
   );
+
+  if (typeof document === "undefined") return content;
+  return createPortal(content, document.body);
 }

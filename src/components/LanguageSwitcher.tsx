@@ -142,12 +142,13 @@ export default function LanguageSwitcher({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner
+          className="z-50"
           side="bottom"
           align={align}
           sideOffset={8}
           collisionPadding={16}
         >
-          <Popover.Popup className="z-50 min-w-[144px] origin-[var(--transform-origin)] rounded-none border border-border bg-surface p-1 text-text shadow-lg outline-none transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-[starting-style]:scale-[0.96] data-[starting-style]:opacity-0 data-[ending-style]:scale-[0.96] data-[ending-style]:opacity-0 motion-reduce:transition-opacity motion-reduce:data-[starting-style]:scale-100 motion-reduce:data-[ending-style]:scale-100">
+          <Popover.Popup className="min-w-[144px] origin-[var(--transform-origin)] rounded-none border border-border bg-surface p-1 text-text shadow-lg outline-none transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-[starting-style]:scale-[0.96] data-[starting-style]:opacity-0 data-[ending-style]:scale-[0.96] data-[ending-style]:opacity-0 motion-reduce:transition-opacity motion-reduce:data-[starting-style]:scale-100 motion-reduce:data-[ending-style]:scale-100">
             <div className="flex flex-col">
               {LOCALE_OPTIONS.map((option) => {
                 const isActive = option.code === locale;
