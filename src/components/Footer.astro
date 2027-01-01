@@ -1,0 +1,620 @@
+---
+import "../styles/footer.css";
+import type { Locale } from "../i18n/config";
+import { getUI } from "../i18n/ui";
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = "es" } = Astro.props;
+const t = getUI(locale);
+---
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <div class="footer-wordmark" data-wordmark-root>
+      <span class="sr-only">Johan Carrasco</span>
+      <canvas
+        class="footer-wordmark__canvas"
+        data-wordmark-canvas
+        aria-hidden="true"
+      ></canvas>
+    </div>
+
+    <div class="mt-6 flex justify-end text-xs leading-5 text-muted md:mt-8">
+      <a href="#top" class="footer-back-to-top focus-link py-1.5 sm:py-0" data-back-to-top>
+        <span>{t.backToTop.label}</span>
+        <span class="footer-back-to-top__arrow" aria-hidden="true">↑</span>
+      </a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const FONT_FAMILY = '"Source Serif Pro", "Source Serif 4", Georgia, serif';
+  const FONT_WEIGHT = "600";
+  const MOBILE_BREAKPOINT = 640;
+  const MAX_DPR = 2;
+  const ALPHA_THRESHOLD = 0.22;
+  const LENS_RADIUS = 110;
+  const MAX_REPEL = 6.2;
+  const EPSILON = 0.002;
+  const RIPPLE_SPEED = 460;
+  const RIPPLE_BAND = 58;
+
+  type RGB = [number, number, number];
+
+  interface Palette {
+    top: RGB;
+    bottom: RGB;
+    highlight: RGB;
+  }
+
+  interface Dot {
+    x: number;
+    y: number;
+    ox: number;
+    oy: number;
+    baseR: number;
+    baseAlpha: number;
+    ny: number;
+    boost: number;
+  }
+
+  interface Ripple {
+    x: number;
+    y: number;
+    startTime: number;
+    maxRadius: number;
+  }
+
+  const LIGHT_PALETTE: Palette = {
+    top: [106, 152, 192],
+    bottom: [54, 106, 152],
+    highlight: [32, 48, 66],
+  };
+
+  const DARK_PALETTE: Palette = {
+    top: [86, 122, 158],
+    bottom: [142, 186, 224],
+    highlight: [238, 244, 248],
+  };
+
+  function clamp(value: number, min: number, max: number): number {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function lerp(a: number, b: number, t: number): number {
+    return a + (b - a) * t;
+  }
+
+  function hash2D(x: number, y: number): number {
+    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+    return n - Math.floor(n);
+  }
+
+  function getActiveTheme(): "light" | "dark" {
+    const explicit = document.documentElement.getAttribute("data-theme");
+    if (explicit === "dark" || explicit === "light") {
+      return explicit;
+    }
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+
+  function getPalette(): Palette {
+    return getActiveTheme() === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
+  }
+
+  function mixRgb(a: RGB, b: RGB, t: number): string {
+    const r = Math.round(lerp(a[0], b[0], t));
+    const g = Math.round(lerp(a[1], b[1], t));
+    const bl = Math.round(lerp(a[2], b[2], t));
+    return `rgb(${r},${g},${bl})`;
+  }
+
+  function initWordmark(root: HTMLElement): void {
+    if (root.dataset.wordmarkInit === "true") return;
+    root.dataset.wordmarkInit = "true";
+
+    const canvasEl = root.querySelector<HTMLCanvasElement>(
+      "[data-wordmark-canvas]",
+    );
+    if (!canvasEl) return;
+    const canvas: HTMLCanvasElement = canvasEl;
+
+    const ctx2d = canvas.getContext("2d", { alpha: true });
+    if (!ctx2d) return;
+    const ctx: CanvasRenderingContext2D = ctx2d;
+
+    const reducedMotionQuery = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
+    const finePointerQuery = window.matchMedia("(pointer: fine)");
+    const colorSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let dots: Dot[] = [];
+    let palette = getPalette();
+
+    let rafId: number | null = null;
+    let lastFrameTime = 0;
+    let pointerActive = false;
+    let pointerX = -9999;
+    let pointerY = -9999;
+    const ripples: Ripple[] = [];
+
+    function isInteractive(): boolean {
+      return !reducedMotionQuery.matches && finePointerQuery.matches;
+    }
+
+    function drawDots(now: number, animated: boolean): boolean {
+      ctx.clearRect(0, 0, width, height);
+
+      const len = dots.length;
+      if (len === 0) return false;
+
+      // Drop completed ripples.
+      for (let i = ripples.length - 1; i >= 0; i -= 1) {
+        const elapsed = (now - ripples[i].startTime) * 0.001;
+        if (elapsed * RIPPLE_SPEED > ripples[i].maxRadius + RIPPLE_BAND * 2) {
+          ripples.splice(i, 1);
+        }
+      }
+
+      const dt = lastFrameTime > 0 ? Math.min(0.05, (now - lastFrameTime) * 0.001) : 0.016;
+      const spring = 1 - Math.exp(-dt * 12);
+      const lensSq = LENS_RADIUS * LENS_RADIUS;
+      let needsMoreFrames = ripples.length > 0;
+
+      for (let i = 0; i < len; i += 1) {
+        const dot = dots[i];
+        let targetOx = 0;
+        let targetOy = 0;
+        let targetBoost = 0;
+
+        if (animated && pointerActive) {
+          const dx = dot.x - pointerX;
+          const dy = dot.y - pointerY;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < lensSq) {
+            const dist = Math.sqrt(distSq);
+            const falloff = 1 - dist / LENS_RADIUS;
+            const eased = falloff * falloff * (3 - 2 * falloff);
+            const invDist = dist > 0.001 ? 1 / dist : 0;
+            const push = eased * MAX_REPEL;
+            targetOx += dx * invDist * push;
+            targetOy += dy * invDist * push;
+            targetBoost = Math.max(targetBoost, eased);
+          }
+        }
+
+        if (animated && ripples.length > 0) {
+          for (let r = 0; r < ripples.length; r += 1) {
+            const ripple = ripples[r];
+            const elapsed = (now - ripple.startTime) * 0.001;
+            const waveRadius = elapsed * RIPPLE_SPEED;
+            const dx = dot.x - ripple.x;
+            const dy = dot.y - ripple.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const delta = Math.abs(dist - waveRadius);
+            if (delta < RIPPLE_BAND) {
+              const bandT = 1 - delta / RIPPLE_BAND;
+              const fade = 1 - clamp(waveRadius / (ripple.maxRadius + RIPPLE_BAND), 0, 1);
+              const pulse = Math.sin(bandT * Math.PI * 0.5) * fade;
+              const invDist = dist > 0.001 ? 1 / dist : 0;
+              const wavePush = pulse * 3.8;
+              targetOx += dx * invDist * wavePush;
+              targetOy += dy * invDist * wavePush;
+              targetBoost = Math.max(targetBoost, pulse * 0.95);
+            }
+          }
+        }
+
+        if (animated) {
+          dot.ox += (targetOx - dot.ox) * spring;
+          dot.oy += (targetOy - dot.oy) * spring;
+          dot.boost += (targetBoost - dot.boost) * spring;
+
+          if (
+            Math.abs(dot.ox) > EPSILON ||
+            Math.abs(dot.oy) > EPSILON ||
+            Math.abs(dot.boost) > EPSILON ||
+            Math.abs(targetOx - dot.ox) > EPSILON ||
+            Math.abs(targetOy - dot.oy) > EPSILON ||
+            Math.abs(targetBoost - dot.boost) > EPSILON
+          ) {
+            needsMoreFrames = true;
+          } else {
+            dot.ox = 0;
+            dot.oy = 0;
+            dot.boost = 0;
+          }
+        } else {
+          dot.ox = 0;
+          dot.oy = 0;
+          dot.boost = 0;
+        }
+
+        const boost = clamp(dot.boost, 0, 1);
+        const radius = dot.baseR * (1 + boost * 0.36);
+        const alpha = clamp(dot.baseAlpha + (1 - dot.baseAlpha) * boost, 0, 1);
+
+        const baseR = lerp(palette.top[0], palette.bottom[0], dot.ny);
+        const baseG = lerp(palette.top[1], palette.bottom[1], dot.ny);
+        const baseB = lerp(palette.top[2], palette.bottom[2], dot.ny);
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle =
+          boost > 0.01
+            ? mixRgb([baseR, baseG, baseB], palette.highlight, boost)
+            : `rgb(${Math.round(baseR)},${Math.round(baseG)},${Math.round(baseB)})`;
+
+        ctx.beginPath();
+        ctx.arc(dot.x + dot.ox, dot.y + dot.oy, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 1;
+      return needsMoreFrames;
+    }
+
+    function stopLoop(): void {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      lastFrameTime = 0;
+    }
+
+    function tick(now: number): void {
+      const keepRunning = drawDots(now, true);
+      lastFrameTime = now;
+      if (keepRunning || pointerActive) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        stopLoop();
+        drawDots(now, false);
+      }
+    }
+
+    function startLoop(): void {
+      if (rafId !== null) return;
+      lastFrameTime = performance.now();
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    function sampleLineDots(
+      offCtx: CanvasRenderingContext2D,
+      text: string,
+      fontSize: number,
+      centerX: number,
+      baselineY: number,
+      pitch: number,
+      regionTop: number,
+      regionBottom: number,
+      outDots: Dot[],
+    ): void {
+      offCtx.clearRect(0, 0, width, height);
+      offCtx.font = `${FONT_WEIGHT} ${fontSize}px ${FONT_FAMILY}`;
+      offCtx.textAlign = "center";
+      offCtx.textBaseline = "alphabetic";
+      offCtx.fillStyle = "#000000";
+      offCtx.fillText(text, centerX, baselineY);
+
+      const image = offCtx.getImageData(0, 0, width, height);
+      const data = image.data;
+
+      const xStart = Math.max(0, Math.floor(pitch * 0.5));
+      const yStart = Math.max(0, Math.floor(regionTop));
+      const yEnd = Math.min(height - 1, Math.ceil(regionBottom));
+      const span = Math.max(1, regionBottom - regionTop);
+      const maxRadius = pitch * 0.45;
+      const sampleOffset = Math.max(1, Math.floor(pitch * 0.25));
+
+      for (let gy = yStart + pitch * 0.5; gy <= yEnd; gy += pitch) {
+        const py = clamp(Math.round(gy), 0, height - 1);
+        const ny = clamp((gy - regionTop) / span, 0, 1);
+        const gradientScale = lerp(0.5, 0.92, Math.pow(ny, 0.85));
+
+        for (let gx = xStart; gx < width; gx += pitch) {
+          const px = clamp(Math.round(gx), 0, width - 1);
+
+          // 5-tap alpha sample keeps thin serif strokes cohesive.
+          const cIdx = (py * width + px) * 4 + 3;
+          const aCenter = data[cIdx] / 255;
+          let aSum = aCenter * 2;
+          let aCount = 2;
+
+          const lx = px - sampleOffset;
+          const rx = px + sampleOffset;
+          const ty = py - sampleOffset;
+          const by = py + sampleOffset;
+
+          if (lx >= 0) {
+            aSum += data[(py * width + lx) * 4 + 3] / 255;
+            aCount += 1;
+          }
+          if (rx < width) {
+            aSum += data[(py * width + rx) * 4 + 3] / 255;
+            aCount += 1;
+          }
+          if (ty >= 0) {
+            aSum += data[(ty * width + px) * 4 + 3] / 255;
+            aCount += 1;
+          }
+          if (by < height) {
+            aSum += data[(by * width + px) * 4 + 3] / 255;
+            aCount += 1;
+          }
+
+          const coverage = aSum / aCount;
+          if (coverage <= ALPHA_THRESHOLD) continue;
+
+          // Subtle organic mist variation concentrated toward the top edge.
+          const noise = hash2D(gx, gy);
+          const mist = (1 - ny) * (noise - 0.5) * 0.24;
+          const coverageScale = lerp(0.76, 1.0, clamp((coverage - ALPHA_THRESHOLD) / (1 - ALPHA_THRESHOLD), 0, 1));
+          const baseR = clamp(maxRadius * gradientScale * coverageScale * (1 + mist * 0.55), 0.75, maxRadius);
+
+          const baseAlpha = clamp(
+            lerp(0.52, 0.9, ny * 0.65) * 0.45 + lerp(0.5, 0.98, Math.pow(ny, 0.72)) * 0.55 + mist,
+            0.4,
+            1,
+          );
+
+          outDots.push({
+            x: gx,
+            y: gy,
+            ox: 0,
+            oy: 0,
+            baseR,
+            baseAlpha,
+            ny,
+            boost: 0,
+          });
+        }
+      }
+    }
+
+    function measureLine(
+      offCtx: CanvasRenderingContext2D,
+      text: string,
+      maxWidth: number,
+      maxHeight: number,
+    ): { fontSize: number; ascent: number; descent: number } {
+      const testSize = 160;
+      offCtx.font = `${FONT_WEIGHT} ${testSize}px ${FONT_FAMILY}`;
+      const m = offCtx.measureText(text);
+      const measuredW = Math.max(1, m.width);
+      const measuredAscent = m.actualBoundingBoxAscent || testSize * 0.72;
+      const measuredDescent = m.actualBoundingBoxDescent || testSize * 0.16;
+      const measuredH = Math.max(1, measuredAscent + measuredDescent);
+
+      const scaleW = maxWidth / measuredW;
+      const scaleH = maxHeight / measuredH;
+      const fontSize = Math.floor(testSize * Math.min(scaleW, scaleH));
+
+      offCtx.font = `${FONT_WEIGHT} ${fontSize}px ${FONT_FAMILY}`;
+      const finalM = offCtx.measureText(text);
+      return {
+        fontSize,
+        ascent: finalM.actualBoundingBoxAscent || fontSize * 0.72,
+        descent: finalM.actualBoundingBoxDescent || fontSize * 0.16,
+      };
+    }
+
+    function rebuild(): void {
+      const rect = root.getBoundingClientRect();
+      width = Math.max(1, Math.round(rect.width));
+      height = Math.max(1, Math.round(rect.height));
+      dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const offscreen = document.createElement("canvas");
+      offscreen.width = width;
+      offscreen.height = height;
+      const offCtx = offscreen.getContext("2d", { willReadFrequently: true });
+      if (!offCtx) return;
+
+      const isMobile = width < MOBILE_BREAKPOINT;
+      const nextDots: Dot[] = [];
+
+      if (isMobile) {
+        const pitch = 4.2;
+        const gap = Math.max(12, height * 0.08);
+        const targetW = width * 0.98;
+        const targetH = (height - gap) * 0.44;
+
+        const m1 = measureLine(offCtx, "Johan", targetW, targetH);
+        const m2 = measureLine(offCtx, "Carrasco", targetW, targetH);
+        const fontSize = Math.min(m1.fontSize, m2.fontSize);
+
+        offCtx.font = `${FONT_WEIGHT} ${fontSize}px ${FONT_FAMILY}`;
+        const lm1 = offCtx.measureText("Johan");
+        const lm2 = offCtx.measureText("Carrasco");
+        const a1 = lm1.actualBoundingBoxAscent || fontSize * 0.72;
+        const d1 = lm1.actualBoundingBoxDescent || fontSize * 0.16;
+        const a2 = lm2.actualBoundingBoxAscent || fontSize * 0.72;
+        const d2 = lm2.actualBoundingBoxDescent || fontSize * 0.16;
+
+        const totalH = a1 + d1 + gap + a2 + d2;
+        const startY = (height - totalH) * 0.5;
+        const base1 = startY + a1;
+        const base2 = base1 + d1 + gap + a2;
+
+        sampleLineDots(
+          offCtx,
+          "Johan",
+          fontSize,
+          width * 0.5,
+          base1,
+          pitch,
+          base1 - a1,
+          base1 + d1,
+          nextDots,
+        );
+        sampleLineDots(
+          offCtx,
+          "Carrasco",
+          fontSize,
+          width * 0.5,
+          base2,
+          pitch,
+          base2 - a2,
+          base2 + d2,
+          nextDots,
+        );
+      } else {
+        const pitch = width < 780 ? 4.8 : 5.2;
+        const targetW = width * 0.995;
+        const targetH = height * 0.84;
+        const { fontSize, ascent, descent } = measureLine(
+          offCtx,
+          "Johan Carrasco",
+          targetW,
+          targetH,
+        );
+
+        const inkH = ascent + descent;
+        const baselineY = (height - inkH) * 0.5 + ascent;
+
+        sampleLineDots(
+          offCtx,
+          "Johan Carrasco",
+          fontSize,
+          width * 0.5,
+          baselineY,
+          pitch,
+          baselineY - ascent,
+          baselineY + descent,
+          nextDots,
+        );
+      }
+
+      dots = nextDots;
+      palette = getPalette();
+      stopLoop();
+      drawDots(performance.now(), false);
+    }
+
+    function handlePointerMove(event: PointerEvent): void {
+      if (!isInteractive()) return;
+      const rect = canvas.getBoundingClientRect();
+      pointerX = event.clientX - rect.left;
+      pointerY = event.clientY - rect.top;
+      pointerActive = true;
+      startLoop();
+    }
+
+    function handlePointerLeave(): void {
+      pointerActive = false;
+      pointerX = -9999;
+      pointerY = -9999;
+    }
+
+    function handlePointerDown(event: PointerEvent): void {
+      if (!isInteractive()) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const maxRadius = Math.hypot(
+        Math.max(x, width - x),
+        Math.max(y, height - y),
+      );
+      ripples.push({
+        x,
+        y,
+        startTime: performance.now(),
+        maxRadius,
+      });
+      startLoop();
+    }
+
+    canvas.addEventListener("pointermove", handlePointerMove);
+    canvas.addEventListener("pointerleave", handlePointerLeave);
+    canvas.addEventListener("pointerdown", handlePointerDown);
+
+    const themeObserver = new MutationObserver(() => {
+      const nextPalette = getPalette();
+      if (nextPalette !== palette) {
+        palette = nextPalette;
+        if (rafId === null) {
+          drawDots(performance.now(), false);
+        }
+      }
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
+    const handleSystemSchemeChange = () => {
+      palette = getPalette();
+      if (rafId === null) {
+        drawDots(performance.now(), false);
+      }
+    };
+    colorSchemeQuery.addEventListener("change", handleSystemSchemeChange);
+
+    let resizeTimer: number | null = null;
+    const resizeObserver = new ResizeObserver(() => {
+      const rect = root.getBoundingClientRect();
+      const nextW = Math.round(rect.width);
+      const nextH = Math.round(rect.height);
+      if (nextW === width && nextH === height) return;
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(rebuild, 80);
+    });
+    resizeObserver.observe(root);
+
+    // Initial render immediately so layout isn't blank, then re-sample once Source Serif Pro is ready.
+    rebuild();
+    if (document.fonts && typeof document.fonts.load === "function") {
+      Promise.allSettled([
+        document.fonts.load(`${FONT_WEIGHT} 120px "Source Serif Pro"`),
+        document.fonts.ready,
+      ]).then(() => {
+        rebuild();
+      });
+    }
+  }
+
+  function initBackToTop(link: HTMLAnchorElement): void {
+    if (link.dataset.backToTopInit === "true") return;
+    link.dataset.backToTopInit = "true";
+
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      const prefersReduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      window.scrollTo({
+        top: 0,
+        behavior: prefersReduced ? "auto" : "smooth",
+      });
+    });
+  }
+
+  function bootstrapFooter(): void {
+    document
+      .querySelectorAll<HTMLElement>("[data-wordmark-root]")
+      .forEach(initWordmark);
+    document
+      .querySelectorAll<HTMLAnchorElement>("[data-back-to-top]")
+      .forEach(initBackToTop);
+  }
+
+  bootstrapFooter();
+  document.addEventListener("astro:page-load", bootstrapFooter);
+</script>

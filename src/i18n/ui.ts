@@ -80,6 +80,13 @@ export interface UIStrings {
   backToTop: {
     label: string;
   };
+  footer: {
+    tagline: string;
+    sectionsTitle: string;
+    connectTitle: string;
+    rights: string;
+    wordmarkHint: string;
+  };
 }
 
 export const ui: Record<Locale, UIStrings> = {
@@ -173,6 +180,13 @@ export const ui: Record<Locale, UIStrings> = {
     backToTop: {
       label: "Volver arriba",
     },
+    footer: {
+      tagline: "Ingeniero de Software · Rancagua, Chile",
+      sectionsTitle: "Secciones",
+      connectTitle: "Conectar",
+      rights: "Johan Carrasco",
+      wordmarkHint: "Johan Carrasco",
+    },
   },
   en: {
     meta: {
@@ -262,6 +276,13 @@ export const ui: Record<Locale, UIStrings> = {
     },
     backToTop: {
       label: "Back to top",
+    },
+    footer: {
+      tagline: "Software Engineer · Rancagua, Chile",
+      sectionsTitle: "Sections",
+      connectTitle: "Connect",
+      rights: "Johan Carrasco",
+      wordmarkHint: "Johan Carrasco",
     },
   },
 };
