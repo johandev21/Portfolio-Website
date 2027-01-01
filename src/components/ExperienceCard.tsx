@@ -6,7 +6,7 @@ interface ExperienceCardProps {
 
 export default function ExperienceCard({ experience }: ExperienceCardProps) {
   return (
-    <div className="flex w-full flex-col gap-6 border border-border p-4 transition-colors duration-150 hover:bg-surface/60 motion-reduce:transition-none">
+    <div className="surface-card flex w-full flex-col gap-6 border border-border p-4 transition-colors duration-150 hover:bg-surface/60 motion-reduce:transition-none">
       <div className="flex w-full flex-col gap-2 md:flex-row md:items-start md:justify-between md:gap-[146px]">
         <div className="flex w-full flex-col gap-1.5 md:w-[275px] md:shrink-0">
           <h3 className="w-full text-base leading-normal text-text">{experience.title}</h3>

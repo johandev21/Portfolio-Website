@@ -12,7 +12,7 @@ interface TechRowProps {
 export default function TechRow({ category, locale = "es" }: TechRowProps) {
   const technologyDescriptions = getTechnologyDescriptions(locale);
   return (
-    <div className="group flex w-full flex-col items-start gap-4 border border-border p-3 transition-motion hover:bg-surface/60 motion-reduce:transition-none sm:flex-row sm:items-center sm:justify-between">
+    <div className="surface-card group flex w-full flex-col items-start gap-4 border border-border p-3 transition-motion hover:bg-surface/60 motion-reduce:transition-none sm:flex-row sm:items-center sm:justify-between">
       <span className="whitespace-nowrap text-base leading-normal text-text">
         {category.label}
       </span>

@@ -40,11 +40,13 @@
 
 html {
   -webkit-tap-highlight-color: transparent;
+  background-color: var(--color-bg);
   color-scheme: light dark;
   scroll-behavior: smooth;
 }
 
 body {
+  background-color: var(--color-bg);
   overflow-x: clip;
 }
 

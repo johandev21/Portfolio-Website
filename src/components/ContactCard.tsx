@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ContactData } from "../types";
 import type { Locale } from "../i18n/config";
 import { getUI } from "../i18n/ui";
@@ -17,7 +17,6 @@ export default function ContactCard({
   const t = getUI(locale).contact;
   const [copied, setCopied] = useState(false);
   const [suppressHover, setSuppressHover] = useState(false);
-  const visualRef = useRef<HTMLDivElement | null>(null);
   const resetTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -47,23 +46,6 @@ export default function ContactCard({
 
   function handleButtonPointerLeave() {
     setSuppressHover(false);
-  }
-
-  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
-    const el = visualRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * 100;
-    const y = ((event.clientY - rect.top) / rect.height) * 100;
-    el.style.setProperty("--spot-x", `${x.toFixed(1)}%`);
-    el.style.setProperty("--spot-y", `${y.toFixed(1)}%`);
-  }
-
-  function handlePointerLeave() {
-    const el = visualRef.current;
-    if (!el) return;
-    el.style.setProperty("--spot-x", "50%");
-    el.style.setProperty("--spot-y", "50%");
   }
 
   return (
@@ -129,14 +111,7 @@ export default function ContactCard({
         </nav>
       </div>
 
-      <div
-        ref={visualRef}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
-        className="contact-monolith__visual"
-        aria-hidden="true"
-      >
-        <div className="contact-monolith__spotlight" />
+      <div className="contact-monolith__visual" aria-hidden="true">
         <div className="contact-monolith__artwork" />
       </div>
     </div>

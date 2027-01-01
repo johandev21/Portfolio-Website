@@ -28,7 +28,9 @@
   position: relative;
   width: 100%;
   border: 1px solid var(--color-border);
-  background: var(--color-bg);
+  background: var(--card-surface-bg);
+  backdrop-filter: blur(var(--card-surface-blur));
+  -webkit-backdrop-filter: blur(var(--card-surface-blur));
   overflow: hidden;
   display: grid;
   grid-template-columns: 1fr;
@@ -150,13 +152,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: linear-gradient(
-    135deg,
-    var(--color-bg) 0%,
-    color-mix(in oklab, var(--color-surface) 75%, var(--color-bg)) 100%
-  );
-  --spot-x: 50%;
-  --spot-y: 50%;
+  background: transparent;
 }
 
 @media (min-width: 768px) {
@@ -165,29 +161,13 @@
   }
 }
 
-.contact-monolith__spotlight {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    240px circle at var(--spot-x) var(--spot-y),
-    color-mix(in oklab, var(--color-accent) 14%, transparent) 0%,
-    transparent 72%
-  );
-  transition: opacity 200ms ease;
-}
-
 .contact-monolith__artwork {
   position: absolute;
   inset: 4px 8px;
   z-index: 1;
   pointer-events: none;
   opacity: 0.92;
-  background: radial-gradient(
-    260px circle at var(--spot-x) var(--spot-y),
-    var(--color-accent) 0%,
-    color-mix(in oklab, var(--color-accent) 82%, var(--color-text) 10%) 72%
-  );
+  background: var(--color-accent);
   --contact-artwork-mask: url("../assets/contact-pegasus-mask.webp");
   mask-image: var(--contact-artwork-mask);
   mask-position: center;
@@ -197,7 +177,6 @@
   -webkit-mask-position: center;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-size: contain;
-  transition: opacity 200ms ease;
 }
 
 :root[data-theme="dark"] .contact-monolith__artwork {
@@ -207,12 +186,5 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .contact-monolith__artwork {
     --contact-artwork-mask: url("../assets/contact-pegasus-mask-dark.webp");
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .contact-monolith__spotlight,
-  .contact-monolith__artwork {
-    transition: none;
   }
 }

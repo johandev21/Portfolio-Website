@@ -1,6 +1,7 @@
 ---
 import "../index.css";
 import Header from "../components/Header";
+import PageBackground from "../components/PageBackground.astro";
 import type { Locale } from "../i18n/config";
 import { getUI } from "../i18n/ui";
 import poppins400 from "@fontsource/poppins/files/poppins-latin-400-normal.woff2?url";
@@ -110,7 +111,8 @@ const description = Astro.props.description ?? meta.description;
     })} />
   </head>
   <body>
-    <main class="min-h-screen w-full bg-bg font-sans text-text">
+    <PageBackground />
+    <main class="relative isolate min-h-screen w-full font-sans text-text">
       {!hideHeader && <Header client:load locale={locale} />}
       <slot />
     </main>

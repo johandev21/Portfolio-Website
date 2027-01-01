@@ -1,0 +1,350 @@
+---
+// Static procedural Slit-Scan glass dispersion background.
+// Dark mode: Glacier Accent (OKLCH huePrimary=239°, hueSecondary=226°, chroma=0.052, lightness=36%, strength=82%).
+// Light mode: Frosted cerulean + sunlit apricot glass over warm archival paper.
+// Renders once synchronously before first paint (zero flash, zero idle CPU).
+---
+
+<div id="page-bg-root" class="page-bg" aria-hidden="true">
+  <canvas id="page-bg-canvas" class="page-bg__canvas"></canvas>
+  <div class="page-bg__scrim"></div>
+  <div class="page-bg__grain"></div>
+</div>
+
+<script is:inline>
+  (function () {
+    var root = document.getElementById("page-bg-root");
+    var canvas = document.getElementById("page-bg-canvas");
+    if (!root || !canvas) return;
+    var ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) return;
+
+    var DESKTOP_STRIP_COUNT = 56;
+    var MOBILE_STRIP_COUNT = 28;
+    var MOBILE_BREAKPOINT = 640;
+    var MAX_DPR = 2;
+
+    var PHASE_INDIGO = -0.17;
+    var PHASE_CORE = 0.0;
+    var PHASE_ROSE = 0.11;
+    var PHASE_WARM = 0.21;
+
+    // Glacier Accent Dark Palette (OKLCH: h1=239°, h2=226°, c=0.052, l=36%, intensity=0.82)
+    var DARK_INTENSITY = 0.82;
+    var DARK_TROUGH = [4, 6, 12];
+
+    // Light Mode Palette (frosted cerulean + sunlit apricot over warm archival paper)
+    var LIGHT_INDIGO = [88, 124, 182];
+    var LIGHT_CERULEAN = [66, 140, 210];
+    var LIGHT_ROSE = [218, 154, 136];
+    var LIGHT_APRICOT = [236, 168, 112];
+    var LIGHT_SPECULAR = [255, 252, 246];
+    var LIGHT_TROUGH = [92, 112, 136];
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function smoothstep(edge0, edge1, x) {
+      var t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    function rgba(rgb, alpha) {
+      return "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + clamp(alpha, 0, 1).toFixed(4) + ")";
+    }
+
+    function linearToSrgbByte(c) {
+      var clamped = Math.max(0, Math.min(1, c));
+      var encoded = clamped <= 0.0031308
+        ? 12.92 * clamped
+        : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+      return Math.round(encoded * 255);
+    }
+
+    function oklchToRgb(L, C, Hdeg) {
+      var hRad = (Hdeg * Math.PI) / 180;
+      var a = C * Math.cos(hRad);
+      var b = C * Math.sin(hRad);
+      var l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+      var m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+      var s_ = L - 0.0894841775 * a - 1.291485548 * b;
+      var l3 = l_ * l_ * l_;
+      var m3 = m_ * m_ * m_;
+      var s3 = s_ * s_ * s_;
+      var rLin = +4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
+      var gLin = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
+      var bLin = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3;
+      return [linearToSrgbByte(rLin), linearToSrgbByte(gLin), linearToSrgbByte(bLin)];
+    }
+
+    // Precompute Glacier Accent dark RGB channels once
+    var DARK_INDIGO = oklchToRgb(0.25, 0.052 * 0.75, 226);
+    var DARK_CORE = oklchToRgb(0.36, 0.052 * 1.05, 239);
+    var DARK_BRIDGE = oklchToRgb(0.39, 0.052 * 0.68, 226);
+    var DARK_RIM = oklchToRgb(0.5, 0.052 * 0.55, 239);
+    var DARK_SPECULAR = oklchToRgb(0.6, 0.052 * 0.35, 239);
+
+    function computeStripEdges(cfg) {
+      var samples = 256;
+      var cdf = new Float64Array(samples + 1);
+      for (var i = 0; i <= samples; i++) {
+        var s = i / samples;
+        var focalPeak = Math.exp(-Math.pow((s - cfg.focalCenter) / cfg.focalSpread, 2));
+        var leftEchoPeak = cfg.leftWeight * Math.exp(-Math.pow((s - cfg.leftCenter) / cfg.leftSpread, 2));
+        var density = cfg.baseDensity + cfg.peakDensity * focalPeak + leftEchoPeak;
+        cdf[i] = i === 0 ? 0 : cdf[i - 1] + density;
+      }
+      var total = cdf[samples];
+      var edges = [0];
+      var j = 0;
+      for (var k = 1; k < cfg.count; k++) {
+        var target = (k / cfg.count) * total;
+        while (j < samples - 1 && cdf[j + 1] < target) j++;
+        var span = Math.max(1e-6, cdf[j + 1] - cdf[j]);
+        var frac = (target - cdf[j]) / span;
+        edges.push((j + frac) / samples);
+      }
+      edges.push(1);
+      return edges;
+    }
+
+    var DESKTOP_EDGES = computeStripEdges({
+      count: DESKTOP_STRIP_COUNT,
+      focalCenter: 0.8,
+      focalSpread: 0.13,
+      peakDensity: 1.18,
+      leftCenter: 0.08,
+      leftSpread: 0.08,
+      leftWeight: 0.22,
+      baseDensity: 0.4,
+    });
+
+    var MOBILE_EDGES = computeStripEdges({
+      count: MOBILE_STRIP_COUNT,
+      focalCenter: 0.88,
+      focalSpread: 0.11,
+      peakDensity: 0.82,
+      leftCenter: 0.06,
+      leftSpread: 0.06,
+      leftWeight: 0.14,
+      baseDensity: 0.48,
+    });
+
+    function drawDispersionBand(x, w, cy, halfSpan, rgb, alpha) {
+      if (w <= 0 || alpha <= 0.002) return;
+      var top = Math.max(0, cy - halfSpan);
+      var grad = ctx.createLinearGradient(0, cy - halfSpan, 0, cy + halfSpan);
+      grad.addColorStop(0, rgba(rgb, 0));
+      grad.addColorStop(0.24, rgba(rgb, alpha * 0.34));
+      grad.addColorStop(0.5, rgba(rgb, alpha));
+      grad.addColorStop(0.76, rgba(rgb, alpha * 0.32));
+      grad.addColorStop(1, rgba(rgb, 0));
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, top, w, Math.max(0, cy + halfSpan - top));
+    }
+
+    function readTheme() {
+      return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    }
+
+    function renderStaticFrame(width, height, dpr, cssWidth, theme) {
+      if (width <= 0 || height <= 0) return;
+
+      var isLight = theme === "light";
+      var isMobile = cssWidth < MOBILE_BREAKPOINT;
+      var edges = isMobile ? MOBILE_EDGES : DESKTOP_EDGES;
+      var stripCount = isMobile ? MOBILE_STRIP_COUNT : DESKTOP_STRIP_COUNT;
+
+      ctx.globalCompositeOperation = "source-over";
+      ctx.clearRect(0, 0, width, height);
+
+      var indigoRgb = isLight ? LIGHT_INDIGO : DARK_INDIGO;
+      var coreRgb = isLight ? LIGHT_CERULEAN : DARK_CORE;
+      var roseRgb = isLight ? LIGHT_ROSE : DARK_BRIDGE;
+      var warmRgb = isLight ? LIGHT_APRICOT : DARK_RIM;
+      var specRgb = isLight ? LIGHT_SPECULAR : DARK_SPECULAR;
+      var troughRgb = isLight ? LIGHT_TROUGH : DARK_TROUGH;
+
+      var mobileDarkDamp = isMobile && !isLight ? 0.74 : 1;
+      var darkFactor = isLight ? 1 : mobileDarkDamp * DARK_INTENSITY;
+      var bevelPx = Math.max(1, Math.round(dpr));
+      var innerSheenPx = Math.max(1, Math.round(dpr * (isMobile ? 2.5 : 3)));
+      var focalAnchor = isMobile ? 0.89 : 0.82;
+
+      for (var i = 0; i < stripCount; i++) {
+        var u0 = edges[i];
+        var u1 = edges[i + 1];
+        var u = (u0 + u1) * 0.5;
+        var x0 = Math.round(u0 * width);
+        var x1 = Math.round(u1 * width);
+        var sw = Math.max(1, x1 - x0);
+
+        var env;
+        if (isMobile) {
+          var rightFlankM = smoothstep(0.73, 0.88, u) * (0.86 + 0.14 * Math.exp(-Math.pow((u - 0.9) / 0.13, 2)));
+          var leftEchoM = 0.24 * (1 - smoothstep(0.02, 0.12, u));
+          env = Math.max(rightFlankM, leftEchoM);
+        } else {
+          var rightFlankD = smoothstep(0.59, 0.79, u) * (0.88 + 0.12 * Math.exp(-Math.pow((u - 0.84) / 0.15, 2)));
+          var leftEchoD = 0.4 * (1 - smoothstep(0.03, 0.17, u));
+          env = Math.max(rightFlankD, leftEchoD);
+        }
+
+        var harmonic = 0.88 + 0.12 * Math.sin(u * Math.PI * 3.1 + 0.35);
+        env = clamp(env * harmonic, 0, 1);
+        if (env < 0.018) continue;
+
+        var rodStep = Math.sin(i * 0.52 + 0.55) * 0.055;
+        var basePhase = u * 2.15 + rodStep;
+        var diagBase = isMobile ? 0.66 - u * 0.34 : 0.74 - u * 0.39;
+
+        var indigoPhase = basePhase + PHASE_INDIGO;
+        var corePhase = basePhase + PHASE_CORE;
+        var rosePhase = basePhase + PHASE_ROSE;
+        var warmPhase = basePhase + PHASE_WARM;
+
+        var indigoCy = (diagBase + Math.sin(indigoPhase * Math.PI) * 0.12 + Math.cos(u * 4.6 - 0.3) * 0.04) * height;
+        var coreCy = (diagBase + Math.sin(corePhase * Math.PI) * 0.12 + Math.cos(u * 4.6) * 0.04) * height;
+        var roseCy = (diagBase + Math.sin(rosePhase * Math.PI) * 0.115 + Math.cos(u * 4.6 + 0.22) * 0.038) * height;
+        var warmCy = (diagBase + Math.sin(warmPhase * Math.PI) * 0.11 + Math.cos(u * 4.6 + 0.38) * 0.036) * height;
+
+        var indigoSpan = height * (0.37 + 0.07 * Math.sin(indigoPhase * 1.7));
+        var coreSpan = height * (0.33 + 0.07 * Math.sin(corePhase * 1.6 + 0.45));
+        var roseSpan = height * (0.24 + 0.06 * Math.sin(rosePhase * 1.9 + 0.8));
+        var warmSpan = height * (0.2 + 0.055 * Math.sin(warmPhase * 2.0 + 1.15));
+
+        var rodBodyAlpha = (isLight ? 0.032 : 0.031) * env * darkFactor;
+        var bodyGrad = ctx.createLinearGradient(x0, 0, x1, 0);
+        bodyGrad.addColorStop(0, rgba(troughRgb, rodBodyAlpha * 1.9));
+        bodyGrad.addColorStop(0.2, rgba(specRgb, rodBodyAlpha * 0.22));
+        bodyGrad.addColorStop(0.72, rgba(coreRgb, rodBodyAlpha * 0.65));
+        bodyGrad.addColorStop(1, rgba(specRgb, rodBodyAlpha * 1.45));
+        ctx.fillStyle = bodyGrad;
+        ctx.fillRect(x0, 0, sw, height);
+
+        var indigoAlpha = (isLight ? 0.25 : 0.34) * env * darkFactor;
+        drawDispersionBand(x0, Math.max(1, Math.round(sw * 0.88)), indigoCy, indigoSpan, indigoRgb, indigoAlpha);
+
+        var coreAlpha = (isLight ? 0.29 : 0.36) * env * darkFactor;
+        var coreOffset = Math.round(sw * 0.08);
+        var coreW = Math.max(1, Math.min(x1 - (x0 + coreOffset), Math.round(sw * 0.82)));
+        drawDispersionBand(x0 + coreOffset, coreW, coreCy, coreSpan, coreRgb, coreAlpha);
+
+        var warmFocus = isMobile ? smoothstep(0.76, 0.9, u) : smoothstep(0.64, 0.82, u);
+        var prismCrest = 0.42 + 0.58 * Math.pow(0.5 + 0.5 * Math.sin(warmPhase * Math.PI * 1.1), 1.3);
+
+        var roseAlpha = (isLight ? 0.22 : 0.25) * env * prismCrest * (0.45 + 0.55 * warmFocus) * darkFactor;
+        var roseOffset = Math.round(sw * 0.18);
+        var roseW = Math.max(1, Math.min(x1 - (x0 + roseOffset), Math.round(sw * 0.72)));
+        drawDispersionBand(x0 + roseOffset, roseW, roseCy, roseSpan, roseRgb, roseAlpha);
+
+        var warmAlpha = (isLight ? 0.32 : 0.38) * env * prismCrest * (0.4 + 0.6 * warmFocus) * darkFactor;
+        var warmOffset = Math.round(sw * 0.32);
+        var warmW = Math.max(1, Math.min(x1 - (x0 + warmOffset), Math.round(sw * 0.62)));
+        drawDispersionBand(x0 + warmOffset, warmW, warmCy, warmSpan, warmRgb, warmAlpha);
+
+        var troughAlpha = (isLight ? 0.13 : 0.24) * env * darkFactor;
+        if (troughAlpha > 0.008) {
+          ctx.fillStyle = rgba(troughRgb, troughAlpha);
+          ctx.fillRect(x0, 0, bevelPx, height);
+        }
+
+        var fresnel = 0.38 + 0.62 * Math.pow(Math.max(0, Math.cos((u - focalAnchor) * Math.PI * 1.45)), 1.45);
+
+        var sheenAlpha = 0.2 * env * fresnel * darkFactor;
+        if (sheenAlpha > 0.008 && sw > innerSheenPx) {
+          var sheenX = x1 - innerSheenPx;
+          var sheenSpan = height * 0.36;
+          var sheenGrad = ctx.createLinearGradient(sheenX, warmCy - sheenSpan, x1, warmCy + sheenSpan);
+          sheenGrad.addColorStop(0, rgba(warmRgb, 0));
+          sheenGrad.addColorStop(0.36, rgba(warmRgb, sheenAlpha * 0.6));
+          sheenGrad.addColorStop(0.5, rgba(specRgb, sheenAlpha));
+          sheenGrad.addColorStop(0.66, rgba(warmRgb, sheenAlpha * 0.45));
+          sheenGrad.addColorStop(1, rgba(warmRgb, 0));
+          ctx.fillStyle = sheenGrad;
+          ctx.fillRect(sheenX, 0, innerSheenPx, height);
+        }
+
+        var specAlpha = (isLight ? 0.62 : 0.35) * env * fresnel * darkFactor;
+        if (specAlpha > 0.01) {
+          var specSpan = height * 0.42;
+          var specGrad = ctx.createLinearGradient(0, coreCy - specSpan, 0, coreCy + specSpan);
+          specGrad.addColorStop(0, rgba(specRgb, specAlpha * 0.04));
+          specGrad.addColorStop(0.36, rgba(specRgb, specAlpha * 0.72));
+          specGrad.addColorStop(0.5, rgba(specRgb, specAlpha));
+          specGrad.addColorStop(0.66, rgba(specRgb, specAlpha * 0.56));
+          specGrad.addColorStop(1, rgba(specRgb, specAlpha * 0.03));
+          ctx.fillStyle = specGrad;
+          ctx.fillRect(x1 - bevelPx, 0, bevelPx, height);
+        }
+      }
+
+      ctx.globalCompositeOperation = "destination-in";
+      var verticalTaper = ctx.createLinearGradient(0, 0, 0, height);
+      verticalTaper.addColorStop(0, "rgba(0, 0, 0, 0.72)");
+      verticalTaper.addColorStop(0.14, "rgba(0, 0, 0, 1)");
+      verticalTaper.addColorStop(0.46, "rgba(0, 0, 0, 0.94)");
+      verticalTaper.addColorStop(0.68, "rgba(0, 0, 0, 0.66)");
+      verticalTaper.addColorStop(0.86, "rgba(0, 0, 0, 0.34)");
+      verticalTaper.addColorStop(1, "rgba(0, 0, 0, 0.12)");
+      ctx.fillStyle = verticalTaper;
+      ctx.fillRect(0, 0, width, height);
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    var currentWidth = 0;
+    var currentHeight = 0;
+    var currentDpr = 0;
+    var currentCssWidth = 0;
+    var currentTheme = "";
+
+    function draw(force) {
+      var rect = root.getBoundingClientRect();
+      var cssWidth = rect.width || window.innerWidth;
+      var cssHeight = rect.height || window.innerHeight;
+      if (cssWidth <= 0 || cssHeight <= 0) return;
+
+      var dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      var nextW = Math.max(1, Math.round(cssWidth * dpr));
+      var nextH = Math.max(1, Math.round(cssHeight * dpr));
+      var nextTheme = readTheme();
+
+      if (
+        !force &&
+        currentWidth === nextW &&
+        currentHeight === nextH &&
+        currentDpr === dpr &&
+        currentCssWidth === cssWidth &&
+        currentTheme === nextTheme
+      ) {
+        return;
+      }
+
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        canvas.width = nextW;
+        canvas.height = nextH;
+      }
+
+      currentWidth = nextW;
+      currentHeight = nextH;
+      currentDpr = dpr;
+      currentCssWidth = cssWidth;
+      currentTheme = nextTheme;
+
+      renderStaticFrame(nextW, nextH, dpr, cssWidth, nextTheme);
+    }
+
+    draw(true);
+
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(function () { draw(false); }).observe(root);
+    }
+    window.addEventListener("resize", function () { draw(false); }, { passive: true });
+
+    new MutationObserver(function () { draw(false); }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+  })();
+</script>
