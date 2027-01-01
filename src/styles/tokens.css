@@ -33,17 +33,18 @@
   --project-card-background: var(--card-surface-bg);
   --project-card-active-background: light-dark(oklch(94.12% 0.0103 81.8), oklch(21.69% 0.013 233.2));
   --project-card-border: var(--color-border);
-  --project-media-frame: oklch(77.18% 0.0894 239.3 / 0.2);
-  --project-media-filter: brightness(0.86) saturate(1.08) contrast(1.04);
-  --project-media-blend-mode: normal;
-  --project-media-overlay: oklch(18.35% 0.0249 236.7);
-  --project-media-overlay-opacity: 0.18;
-  --project-media-overlay-active-opacity: 0.08;
-  --project-media-noise-opacity: 0.14;
-  --project-logo-backdrop: radial-gradient(circle at center, oklch(17.01% 0.0053 219.8 / 0.54) 0%, oklch(17.01% 0.0053 219.8 / 0.26) 28%, transparent 60%);
-  --project-logo-rest: oklch(88.18% 0.0288 231.5);
-  --project-logo-shadow: oklch(17.01% 0.0053 219.8 / 0.92);
-  --project-logo-active: linear-gradient(180deg, oklch(95.81% 0 89.9) 0%, oklch(77.18% 0.0894 239.3) 100%);
+  --project-media-surface: light-dark(oklch(94.6% 0.009 83), oklch(17.8% 0.006 222));
+  --project-media-frame: light-dark(oklch(53.27% 0.0661 239.2 / 0.22), oklch(77.18% 0.0894 239.3 / 0.12));
+  --project-media-frame-active: light-dark(oklch(53.27% 0.0661 239.2 / 0.42), oklch(77.18% 0.0894 239.3 / 0.26));
+  --project-media-sheen-inner: light-dark(oklch(53.27% 0.0661 239.2 / 0.05), oklch(77.18% 0.0894 239.3 / 0.09));
+  --project-media-sheen-mid: light-dark(transparent, oklch(77.18% 0.0894 239.3 / 0.03));
+  --project-media-hover-sheen: radial-gradient(ellipse 75% 87% at 50% 44%, var(--project-media-sheen-inner) 0%, var(--project-media-sheen-mid) 44%, transparent 76%);
+  --project-logo-rest: light-dark(oklch(27.5% 0.028 238), oklch(83.5% 0.018 232));
+  --project-logo-active-start: light-dark(oklch(30% 0.064 239), oklch(98% 0.006 232));
+  --project-logo-active-end: light-dark(oklch(46% 0.076 239.2), oklch(82% 0.074 239.3));
+  --project-logo-active: linear-gradient(180deg, var(--project-logo-active-start) 0%, var(--project-logo-active-end) 100%);
+  --project-logo-shadow: light-dark(oklch(98% 0.005 84 / 0.7), oklch(10% 0.005 222 / 0.52));
+  --project-logo-hover-glow: light-dark(transparent, oklch(77.18% 0.0894 239.3 / 0.2));
 }
 
 :root[data-theme="light"] {

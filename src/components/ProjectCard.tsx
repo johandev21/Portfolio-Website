@@ -1,13 +1,13 @@
 import type { Project } from "../types";
 import { getLocalizedPath, type Locale } from "../i18n/config";
 import { getUI } from "../i18n/ui";
-import projectBackground from "../assets/project-background.avif";
 import gestorRadLogo from "../assets/project-logos/Gestor RAD.svg";
 import memsystemsLogo from "../assets/project-logos/Memsystems.svg";
 import nimboLogo from "../assets/project-logos/Nimbo.svg";
 import tasklaneLogo from "../assets/project-logos/Tasklane.svg";
 import Icon from "./Icon";
 import Placeholder from "./Placeholder";
+import ProjectBannerCanvas from "./ProjectBannerCanvas";
 import Tooltip from "./Tooltip";
 
 interface ProjectCardProps {
@@ -38,19 +38,11 @@ export default function ProjectCard({
       className={`project-card project-card-interactive focus-surface group isolate flex h-full w-full flex-col gap-4 border border-border p-4`}
     >
       {projectLogo ? (
-        <div className="project-media relative z-[1] flex h-[140px] w-full shrink-0 items-center justify-center overflow-hidden bg-surface">
+        <div className="project-media relative z-[1] flex h-[140px] w-full shrink-0 items-center justify-center overflow-hidden">
+          <ProjectBannerCanvas projectSlug={project.slug ?? ""} />
           <div
             aria-hidden="true"
-            className="project-media-image absolute inset-0 bg-cover bg-center bg-no-repeat"
-            style={{ backgroundImage: `url("${projectBackground.src}")` }}
-          />
-          <div
-            aria-hidden="true"
-            className="project-media-overlay absolute inset-0"
-          />
-          <div
-            aria-hidden="true"
-            className="project-media-noise absolute inset-0"
+            className="project-media-sheen absolute inset-0"
           />
           <div
             role="img"
